@@ -94,9 +94,22 @@ footer{font-size:11px;color:var(--muted)}
 .list dt{color:var(--muted)}
 .list .hint{display:block;font-size:11px;line-height:1.4}
 .list dd{margin:0;font-size:16px;font-weight:600;white-space:nowrap}
+.drag{position:relative}
+.drag input[type=range]{position:absolute;left:0;top:50%;width:100%;height:36px;margin:4px 0 0;transform:translateY(-50%);opacity:0;cursor:ew-resize;touch-action:pan-y}
+.drag input[type=range]::-webkit-slider-thumb{width:2px;height:36px;margin:0}
+.drag input[type=range]::-moz-range-thumb{width:2px;height:36px}
+.drag input:disabled{cursor:default}
+.drag:focus-within .meter{outline:2px solid var(--accent);outline-offset:4px}
+.drag:has(input:not(:focus-visible)) .meter{outline:0}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;min-width:0}
+@media (orientation:landscape) and (min-width:640px){
+  main{max-width:1040px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  header,footer{grid-column:1/-1}
+}
 </style>
 <main>
 <header><h1>可負擔房價試算</h1><button type="button" id="theme"></button></header>
+<div class="col">
 <section aria-label="貸款條件">
 <div class="row"><label class="label" for="income">月收入<small>萬元</small></label><div class="field"><button type="button" class="step" data-for="income" data-d="-0.5" aria-label="月收入減 0.5 萬">‹</button><input type="number" id="income" min="0" inputmode="decimal" step="any" value="15"><button type="button" class="step" data-for="income" data-d="0.5" aria-label="月收入加 0.5 萬">›</button></div></div>
 <div class="row wide"><label class="label" for="down">自備款</label><output id="downOut"></output><div class="track"><input type="range" id="down" min="1" max="20" step="0.1" value="6"><div class="line" id="downOpts" role="group" aria-label="自備款快速選擇（百萬）"></div></div><p class="sub">單位：百萬元。拖曳滑軌，或點選數字。</p></div>
@@ -110,6 +123,8 @@ footer{font-size:11px;color:var(--muted)}
 <p class="sub" id="targetNote" aria-live="polite" style="margin:0;padding-bottom:10px"></p>
 <button type="button" id="clear" hidden>清除想買總價</button>
 </section>
+</div>
+<div class="col">
 <section aria-label="每月還款">
 <div class="row"><span class="label">還款方式</span><div class="opts" id="modeOpts" role="group" aria-label="還款方式"></div></div>
 <p class="sub left" id="modeNote"></p>
@@ -133,8 +148,9 @@ footer{font-size:11px;color:var(--muted)}
 </dl>
 <div class="block" id="ratioRow">
   <div class="row" style="border:0;padding:0;min-height:0"><span class="label">占月收入</span><div class="key"><span class="status" id="status"></span><span id="ratio"></span></div></div>
-  <div class="meter" aria-hidden="true"><div class="fill" id="fill"></div><i class="tick" style="left:33.33%"></i><i class="tick" style="left:50%"></i></div>
+  <div class="drag"><div class="meter" aria-hidden="true"><div class="fill" id="fill"></div><i class="tick" style="left:33.33%"></i><i class="tick" style="left:50%"></i></div><input type="range" id="ratioDrag" min="0" max="100" step="any" aria-label="拖曳占月收入比例，反推想買總價"></div>
   <div class="scale" aria-hidden="true"><span style="left:33.33%">1/3</span><span style="left:50%">50%</span></div>
+  <p class="sub" id="dragNote"></p>
   <p class="sub">參考分級：1/3 以內較輕鬆，超過 50% 壓力很大。</p>
 </div>
 </section>
@@ -148,6 +164,7 @@ footer{font-size:11px;color:var(--muted)}
 </dl>
 <p class="sub left" id="pingNote"></p>
 </section>
+</div>
 <footer>可負擔房價＝自備款 ÷（1 − 貸款成數）。想買總價的貸款金額＝總價 × 貸款成數。實際使用坪數＝可購買坪數 ×（1 − 公設比）。未計入車位、稅費、仲介費、裝潢與寬限期。實際成數、利率與年期以銀行核貸為準。預設數字僅為範例。</footer>
 </main>
 <script>
@@ -269,6 +286,8 @@ function render(){
   renderArea(x.price);
   $('pingNote').textContent=`以${has?'想買總價':'可負擔房價'} ${wan(x.price)} 萬計算，坪數捨去至小數點下一位。`;
   const row=$('ratioRow');
+  $('ratioDrag').disabled=!(income>0);
+  $('dragNote').textContent=income>0?`左右拖曳進度條，可反推想買總價（目前以 ${wan(x.price)} 萬計算）。`:'';
   if(!(income>0)){
     $('ratio').textContent='—'; $('status').textContent='請輸入月收入'; $('fill').style.width='0';
     row.style.setProperty('--c','var(--muted)'); return;
@@ -278,8 +297,18 @@ function render(){
   $('ratio').textContent=(q*100).toFixed(1)+'%';
   $('status').textContent=t; row.style.setProperty('--c',`var(--${c})`);
   $('fill').style.width=Math.min(q*100,100)+'%';
+  $('ratioDrag').value=Math.min(q*100,100);
+  $('ratioDrag').setAttribute('aria-valuetext',`${(q*100).toFixed(1)}%，總價 ${wan(x.price)} 萬`);
 }
 $('clear').onclick=()=>{$('target').value=''; render(); $('target').focus();};
+$('ratioDrag').addEventListener('input',()=>{
+  const income=parseFloat($('income').value)*1e4;
+  if(!(income>0)) return;
+  const perPrice=calc(1,state.ltv,+$('rate').value,state.years,state.mode).first;
+  const price=+$('ratioDrag').value/100*income/perPrice;
+  $('target').value=Math.max(0.5,Math.round(price/5000)/2);
+  render();
+});
 function nudge(id,d){
   let v=parseFloat($(id).value);
   if(!(v>=0)) v = id==='target' ? Math.round(+$('down').value*100/(1-state.ltv)*10)/10 : 0;
