@@ -1,10 +1,10 @@
-const CACHE = "quick-start-v4";
+const CACHE = "quick-start-v5";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "可負擔房價試算.html"];
 
 // 逐一快取，某個檔案抓不到也不影響其他檔案
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)
-    .then(c => Promise.allSettled(FILES.map(f => c.add(f))))
+    .then(c => Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: "no-cache" })))))
     .then(() => self.skipWaiting()));
 });
 
@@ -17,12 +17,21 @@ self.addEventListener("activate", e => {
 // 有網路就拿最新版，沒網路才用快取
 self.addEventListener("fetch", e => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+
+  const isHtml = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
+  const netReq = isHtml ? fetch(req.url, { cache: "no-cache" }) : fetch(req);
+
+  e.respondWith(netReq.then(res => {
     if (res.ok && res.status === 200) {
       const copy = res.clone();
       e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)));
     }
     return res;
-  }).catch(async () => (await caches.match(req, { ignoreSearch: true })) || Response.error()));
+  }).catch(async () =>
+    (await caches.match(req, { ignoreSearch: true })) ||
+    (isHtml && await caches.match("index.html")) ||
+    Response.error()
+  ));
 });
