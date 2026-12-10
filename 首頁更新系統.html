@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>index.html 快速更新工具</title>
-<style>
+<title>快速更新工具</title>
+<style id="app-style">
 :root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
 *{box-sizing:border-box}
@@ -14,99 +14,314 @@ h1{font-size:1.8rem;margin:0 0 4px}
 h2{font-size:1.1rem;margin:28px 0 12px}
 p,.hint{margin:0;color:var(--muted)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px}
+.panel h2:first-child{margin-top:0}
 label{display:block;font-weight:600;margin:12px 0 5px}
 input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-.link-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
-.link-row:first-child{padding-top:0}
-.link-row label{font-size:.9rem}
+.link-row{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin-top:10px;background:var(--bg);transition:border-color .15s,box-shadow .15s}
+.link-row:first-child{margin-top:0}
+.link-row.dragging{opacity:.55;border-style:dashed}
+.link-row.drag-over,.link-row.just-moved{border-color:var(--accent)}
+.link-row.drag-over{box-shadow:0 0 0 2px rgba(11,110,143,.2)}
+.row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.drag-handle{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;color:var(--muted);cursor:grab;user-select:none;-webkit-user-select:none;font-size:16px;line-height:1}
+.drag-handle:hover{background:var(--card);color:var(--accent)}
+.drag-handle:active{cursor:grabbing}
+.row-tools{display:flex;align-items:center;gap:4px}
+.row-tools button{height:28px;padding:0 9px;font-size:.82rem;border-radius:6px;border-color:var(--line);color:var(--fg);background:var(--card);line-height:1}
+.row-tools button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.row-tools button:disabled{opacity:.35;cursor:not-allowed}
+.row-tools button.remove{color:var(--muted)}
+.row-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row-fields label{margin:0 0 4px;font-size:.85rem}
+.row-fields input{background:var(--card)}
 button{font:inherit;border:1px solid var(--accent);border-radius:9px;padding:10px 14px;background:transparent;color:var(--accent);cursor:pointer}
-button.primary{background:var(--accent);color:white}
-button.remove{border-color:var(--line);color:var(--muted);padding:10px}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-textarea{min-height:340px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
-#status{margin-top:10px;font-size:.9rem;min-height:1.5em}
-@media(max-width:620px){.link-row{grid-template-columns:1fr 1fr}.link-row .file-field{grid-column:1/-1}.link-row button{grid-column:2;justify-self:end}}
+button.primary{background:var(--accent);color:#fff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px}
+.output-head label{margin:0}
+.output-head button{padding:6px 12px;font-size:.88rem}
+textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+#status{margin-top:10px;font-size:.9rem;min-height:1.5em;color:var(--accent)}
+@media(max-width:620px){.row-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<main>
-  <h1>index.html 快速更新工具</h1>
-  <p>編輯首頁文字與連結，產生完整的 index.html。原本的版面樣式、安裝按鈕及 Service Worker 程式碼會保留。</p>
+<main id="app-main">
+  <h1>快速更新工具</h1>
+  <p>編輯首頁文字、連結與順序，產生 index.html 與本頁更新程式碼。</p>
 
   <section class="panel">
     <h2>首頁標題</h2>
     <label for="pageTitle">標題</label>
-    <input id="pageTitle" value="人生計算器">
+    <input id="pageTitle">
     <label for="pageSubtitle">副標題</label>
-    <input id="pageSubtitle" value="(或許是)七八年級在乎的事。">
+    <input id="pageSubtitle">
   </section>
 
   <section class="panel">
     <h2>首頁連結</h2>
-    <div id="links">
-      <div class="link-row">
-        <div><label>連結標題</label><input class="link-title" value="買得起房子嗎？"></div>
-        <div><label>連結副標題</label><input class="link-subtitle" value="可負擔房價試算"></div>
-        <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="可負擔房價試算" placeholder="例如：about"></div>
-        <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
-      </div>
-    </div>
+    <p class="hint" style="margin-bottom:12px">拖曳「⠿」或點「↑ / ↓」調整順序。</p>
+    <div id="links"></div>
     <div class="actions">
       <button id="addLink" type="button">＋ 新增連結</button>
     </div>
   </section>
 
   <section class="panel">
-    <h2>產生程式碼</h2>
-    <p class="hint">會產生完整 HTML；除了標題、副標題與連結清單，其餘原始程式碼維持不變。</p>
-    <div class="actions">
+    <h2>產生結果</h2>
+    <div class="actions" style="margin-top:0">
       <button class="primary" id="generate" type="button">產生更新程式碼</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <div class="output-head">
+      <label for="output">index.html</label>
       <button id="copy" type="button">一鍵複製</button>
     </div>
-    <label for="output">產生結果（完整 index.html）</label>
-    <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後，完整程式碼會顯示在這裡。"></textarea>
-    <p id="status" role="status" aria-live="polite"></p>
+    <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示完整 index.html。"></textarea>
+
+    <div class="output-head">
+      <label for="selfOutput">首頁更新系統.html（覆蓋本頁用）</label>
+      <button id="copySelf" type="button">一鍵複製</button>
+    </div>
+    <textarea id="selfOutput" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示更新後的本頁面程式碼。"></textarea>
   </section>
 </main>
-<script>
+<script id="preset-data" type="application/json">
+{
+  "title": "人生計算器",
+  "subtitle": "(或許是)七八年級在乎的事。",
+  "links": [
+    {
+      "title": "我的錢夠嗎？",
+      "subtitle": "視覺化財富階梯",
+      "file": "財富階梯"
+    },
+    {
+      "title": "買得起房子嗎？",
+      "subtitle": "可負擔房價試算",
+      "file": "可負擔房價試算"
+    }
+  ]
+}
+</script>
+<script id="app-script">
 const $ = s => document.querySelector(s);
 const links = $("#links");
+let isDirty = true;
+let draggedRow = null;
+
+function updateRowControls() {
+  const rows = [...links.querySelectorAll(".link-row")];
+  rows.forEach((row, idx) => {
+    row.querySelector(".move-up").disabled = idx === 0;
+    row.querySelector(".move-down").disabled = idx === rows.length - 1;
+  });
+}
+
+function highlightMoved(row) {
+  row.classList.remove("just-moved");
+  void row.offsetWidth;
+  row.classList.add("just-moved");
+  setTimeout(() => row.classList.remove("just-moved"), 700);
+}
 
 function addLink(title = "", subtitle = "", file = "") {
   const row = document.createElement("div");
   row.className = "link-row";
   row.innerHTML = `
-    <div><label>連結標題</label><input class="link-title"></div>
-    <div><label>連結副標題</label><input class="link-subtitle"></div>
-    <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div>
-    <button class="remove" type="button" aria-label="刪除此連結">刪除</button>`;
+    <div class="row-head">
+      <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>
+      <div class="row-tools">
+        <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>
+        <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>
+        <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
+      </div>
+    </div>
+    <div class="row-fields">
+      <div><label>連結標題</label><input class="link-title"></div>
+      <div><label>連結副標題</label><input class="link-subtitle"></div>
+      <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div>
+    </div>`;
   row.querySelector(".link-title").value = title;
   row.querySelector(".link-subtitle").value = subtitle;
   row.querySelector(".link-file").value = file;
   links.appendChild(row);
+  updateRowControls();
 }
 
-$("#addLink").addEventListener("click", () => addLink());
+function loadPreset() {
+  let preset = {
+    title: "人生計算器",
+    subtitle: "(或許是)七八年級在乎的事。",
+    links: [{ title: "買得起房子嗎？", subtitle: "可負擔房價試算", file: "可負擔房價試算" }]
+  };
+  const presetEl = $("#preset-data");
+  if (presetEl) {
+    try {
+      const parsed = JSON.parse(presetEl.textContent);
+      if (parsed && typeof parsed === "object") preset = parsed;
+    } catch {}
+  }
+  $("#pageTitle").value = preset.title || "";
+  $("#pageSubtitle").value = preset.subtitle || "";
+  links.innerHTML = "";
+  const list = Array.isArray(preset.links) && preset.links.length ? preset.links : [{ title: "", subtitle: "", file: "" }];
+  list.forEach(item => addLink(item.title || "", item.subtitle || "", item.file || ""));
+}
+
+loadPreset();
+
+$("#app-main").addEventListener("input", e => {
+  if (e.target.matches("input")) isDirty = true;
+});
+
+$("#addLink").addEventListener("click", () => {
+  addLink();
+  isDirty = true;
+});
+
 links.addEventListener("click", e => {
+  const row = e.target.closest(".link-row");
+  if (!row) return;
+
   if (e.target.matches(".remove")) {
     if (links.children.length === 1) {
-      e.target.closest(".link-row").querySelectorAll("input").forEach(input => input.value = "");
+      row.querySelectorAll("input").forEach(input => input.value = "");
     } else {
-      e.target.closest(".link-row").remove();
+      row.remove();
+    }
+    updateRowControls();
+    isDirty = true;
+    return;
+  }
+
+  if (e.target.matches(".move-up")) {
+    const prev = row.previousElementSibling;
+    if (prev) {
+      links.insertBefore(row, prev);
+      updateRowControls();
+      highlightMoved(row);
+      e.target.focus();
+      isDirty = true;
+    }
+    return;
+  }
+
+  if (e.target.matches(".move-down")) {
+    const next = row.nextElementSibling;
+    if (next) {
+      links.insertBefore(next, row);
+      updateRowControls();
+      highlightMoved(row);
+      e.target.focus();
+      isDirty = true;
     }
   }
+});
+
+links.addEventListener("pointerdown", e => {
+  const handle = e.target.closest(".drag-handle");
+  if (!handle) return;
+  const row = handle.closest(".link-row");
+  if (row) row.draggable = true;
+});
+
+document.addEventListener("pointerup", () => {
+  links.querySelectorAll('.link-row[draggable="true"]').forEach(row => {
+    if (row !== draggedRow) row.draggable = false;
+  });
+});
+
+links.addEventListener("dragstart", e => {
+  const row = e.target.closest(".link-row");
+  if (!row || !row.draggable) { e.preventDefault(); return; }
+  draggedRow = row;
+  row.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+});
+
+links.addEventListener("dragover", e => {
+  if (!draggedRow) return;
+  const target = e.target.closest(".link-row");
+  if (!target || target === draggedRow) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
+  target.classList.add("drag-over");
+  const rect = target.getBoundingClientRect();
+  const after = (e.clientY - rect.top) > rect.height / 2;
+  if (after) {
+    if (target.nextElementSibling !== draggedRow) {
+      links.insertBefore(draggedRow, target.nextElementSibling);
+    }
+  } else {
+    if (target !== draggedRow.nextElementSibling) {
+      links.insertBefore(draggedRow, target);
+    }
+  }
+});
+
+links.addEventListener("drop", e => {
+  if (draggedRow) e.preventDefault();
+});
+
+links.addEventListener("dragend", () => {
+  if (!draggedRow) return;
+  draggedRow.classList.remove("dragging");
+  draggedRow.draggable = false;
+  highlightMoved(draggedRow);
+  draggedRow = null;
+  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
+  updateRowControls();
+  isDirty = true;
 });
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[ch]));
 
+function buildSelfHtml(presetData) {
+  const mainClone = $("#app-main").cloneNode(true);
+  mainClone.querySelector("#pageTitle").removeAttribute("value");
+  mainClone.querySelector("#pageSubtitle").removeAttribute("value");
+  mainClone.querySelector("#links").innerHTML = "";
+  mainClone.querySelectorAll("textarea").forEach(el => {
+    el.textContent = "";
+    el.value = "";
+  });
+  mainClone.querySelector("#status").textContent = "";
+
+  const presetJson = JSON.stringify(presetData, null, 2).replace(/<\/script/gi, "<\\/script");
+  const styleText = $("#app-style").textContent;
+  const scriptText = $("#app-script").textContent;
+
+  return [
+    `<!doctype html>`,
+    `<html lang="zh-Hant">`,
+    `<head>`,
+    `<meta charset="utf-8">`,
+    `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">`,
+    `<title>快速更新工具</title>`,
+    `<style id="app-style">${styleText}</style>`,
+    `</head>`,
+    `<body>`,
+    mainClone.outerHTML,
+    `<script id="preset-data" type="application/json">\n${presetJson}\n<\/script>`,
+    `<script id="app-script">${scriptText}<\/script>`,
+    `</body>`,
+    `</html>`
+  ].join("\n");
+}
+
 function generate() {
   const title = $("#pageTitle").value.trim();
   const subtitle = $("#pageSubtitle").value.trim();
   const rows = [...links.querySelectorAll(".link-row")];
   const items = [];
+  const presetLinks = [];
 
   for (const [i, row] of rows.entries()) {
     const linkTitle = row.querySelector(".link-title").value.trim();
@@ -115,12 +330,13 @@ function generate() {
     if (!linkTitle && !linkSubtitle && !file) continue;
     if (!linkTitle || !linkSubtitle || !file) {
       $("#status").textContent = `第 ${i + 1} 個連結尚未填完，請補齊標題、副標題與檔案名稱。`;
-      return;
+      return false;
     }
+    presetLinks.push({ title: linkTitle, subtitle: linkSubtitle, file });
     items.push(`    <li><a class="item" href="${escapeHtml(file)}.html">\n      <div><strong>${escapeHtml(linkTitle)}</strong><small>${escapeHtml(linkSubtitle)}</small></div>\n      <span class="go">前往 →</span>\n    </a></li>`);
   }
 
-  if (!title) { $("#status").textContent = "請填寫首頁標題。"; return; }
+  if (!title) { $("#status").textContent = "請填寫首頁標題。"; return false; }
 
   const listMarkup = items.length ? `  <ul>\n${items.join("\n")}\n  </ul>` : `  <ul>\n  </ul>`;
   const result = `<!doctype html>
@@ -260,25 +476,33 @@ adminForm.addEventListener("submit", e => {
 <\/script>
 </body>
 </html>`;
+
   $("#output").value = result;
-  $("#status").textContent = `已產生完整 index.html（${items.length} 個連結）。`;
+  $("#selfOutput").value = buildSelfHtml({ title, subtitle, links: presetLinks });
+  isDirty = false;
+  $("#status").textContent = `已產生程式碼（共 ${items.length} 個連結）。`;
+  return true;
+}
+
+async function copyTextarea(el, label) {
+  if (isDirty || !el.value) {
+    if (!generate()) return;
+  }
+  if (!el.value) return;
+  try {
+    await navigator.clipboard.writeText(el.value);
+    $("#status").textContent = `已複製 ${label}。`;
+  } catch {
+    el.focus();
+    el.select();
+    const copied = document.execCommand("copy");
+    $("#status").textContent = copied ? `已複製 ${label}。` : "無法自動複製，請手動選取文字複製。";
+  }
 }
 
 $("#generate").addEventListener("click", generate);
-$("#copy").addEventListener("click", async () => {
-  const output = $("#output");
-  if (!output.value) generate();
-  if (!output.value) return;
-  try {
-    await navigator.clipboard.writeText(output.value);
-    $("#status").textContent = "已複製完整程式碼。";
-  } catch {
-    output.focus();
-    output.select();
-    const copied = document.execCommand("copy");
-    $("#status").textContent = copied ? "已複製完整程式碼。" : "無法自動複製，請手動選取文字複製。";
-  }
-});
+$("#copy").addEventListener("click", () => copyTextarea($("#output"), "index.html"));
+$("#copySelf").addEventListener("click", () => copyTextarea($("#selfOutput"), "首頁更新系統.html"));
 </script>
 </body>
 </html>
