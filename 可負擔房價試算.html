@@ -203,7 +203,7 @@ group('rateOpts',[2,2.5,3,3.5].map(v=>[v,v.toFixed(1)]),v=>$('rate').value=v);
 });
 group('ltvOpts',[[0.6,'6 成'],[0.7,'7 成'],[0.8,'8 成']],v=>state.ltv=v);
 group('yearOpts',[[30,'30 年'],[40,'40 年']],v=>state.years=v);
-group('pubOpts',[5,10,15,20,30].map(v=>[v,v+'%']),v=>state.pub=v);
+group('pubOpts',[10,15,20,30,40].map(v=>[v,v+'%']),v=>state.pub=v);
 group('modeOpts',[['annuity','本利攤還'],['principal','先還本']],v=>state.mode=v);
 let shown;
 const Y = (v,max)=>74-v/max*68;
@@ -315,6 +315,5 @@ $('theme').onclick=()=>{
 };
 render();
 </script>
-
 
 </body></html>
