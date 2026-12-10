@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>index.html 快速更新工具</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);padding:32px 16px 56px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.8rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:28px 0 12px}
+p,.hint{margin:0;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px}
+label{display:block;font-weight:600;margin:12px 0 5px}
+input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.link-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.link-row:first-child{padding-top:0}
+.link-row label{font-size:.9rem}
+button{font:inherit;border:1px solid var(--accent);border-radius:9px;padding:10px 14px;background:transparent;color:var(--accent);cursor:pointer}
+button.primary{background:var(--accent);color:white}
+button.remove{border-color:var(--line);color:var(--muted);padding:10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+textarea{min-height:340px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+#status{margin-top:10px;font-size:.9rem;min-height:1.5em}
+@media(max-width:620px){.link-row{grid-template-columns:1fr 1fr}.link-row .file-field{grid-column:1/-1}.link-row button{grid-column:2;justify-self:end}}
+</style>
+</head>
+<body>
+<main>
+  <h1>index.html 快速更新工具</h1>
+  <p>編輯首頁文字與連結，產生完整的 index.html。原本的版面樣式、安裝按鈕及 Service Worker 程式碼會保留。</p>
+
+  <section class="panel">
+    <h2>首頁標題</h2>
+    <label for="pageTitle">標題</label>
+    <input id="pageTitle" value="人生計算器">
+    <label for="pageSubtitle">副標題</label>
+    <input id="pageSubtitle" value="(或許是)七八年級在乎的事。">
+  </section>
+
+  <section class="panel">
+    <h2>首頁連結</h2>
+    <div id="links">
+      <div class="link-row">
+        <div><label>連結標題</label><input class="link-title" value="買得起房子嗎？"></div>
+        <div><label>連結副標題</label><input class="link-subtitle" value="可負擔房價試算"></div>
+        <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="可負擔房價試算" placeholder="例如：about"></div>
+        <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="addLink" type="button">＋ 新增連結</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>產生程式碼</h2>
+    <p class="hint">會產生完整 HTML；除了標題、副標題與連結清單，其餘原始程式碼維持不變。</p>
+    <div class="actions">
+      <button class="primary" id="generate" type="button">產生更新程式碼</button>
+      <button id="copy" type="button">一鍵複製</button>
+    </div>
+    <label for="output">產生結果（完整 index.html）</label>
+    <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後，完整程式碼會顯示在這裡。"></textarea>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const links = $("#links");
+
+function addLink(title = "", subtitle = "", file = "") {
+  const row = document.createElement("div");
+  row.className = "link-row";
+  row.innerHTML = `
+    <div><label>連結標題</label><input class="link-title"></div>
+    <div><label>連結副標題</label><input class="link-subtitle"></div>
+    <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div>
+    <button class="remove" type="button" aria-label="刪除此連結">刪除</button>`;
+  row.querySelector(".link-title").value = title;
+  row.querySelector(".link-subtitle").value = subtitle;
+  row.querySelector(".link-file").value = file;
+  links.appendChild(row);
+}
+
+$("#addLink").addEventListener("click", () => addLink());
+links.addEventListener("click", e => {
+  if (e.target.matches(".remove")) {
+    if (links.children.length === 1) {
+      e.target.closest(".link-row").querySelectorAll("input").forEach(input => input.value = "");
+    } else {
+      e.target.closest(".link-row").remove();
+    }
+  }
+});
+
+const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[ch]));
+
+function generate() {
+  const title = $("#pageTitle").value.trim();
+  const subtitle = $("#pageSubtitle").value.trim();
+  const rows = [...links.querySelectorAll(".link-row")];
+  const items = [];
+
+  for (const [i, row] of rows.entries()) {
+    const linkTitle = row.querySelector(".link-title").value.trim();
+    const linkSubtitle = row.querySelector(".link-subtitle").value.trim();
+    let file = row.querySelector(".link-file").value.trim().replace(/\.html$/i, "");
+    if (!linkTitle && !linkSubtitle && !file) continue;
+    if (!linkTitle || !linkSubtitle || !file) {
+      $("#status").textContent = `第 ${i + 1} 個連結尚未填完，請補齊標題、副標題與檔案名稱。`;
+      return;
+    }
+    items.push(`    <li><a class="item" href="${escapeHtml(file)}.html">\n      <div><strong>${escapeHtml(linkTitle)}</strong><small>${escapeHtml(linkSubtitle)}</small></div>\n      <span class="go">前往 →</span>\n    </a></li>`);
+  }
+
+  if (!title) { $("#status").textContent = "請填寫首頁標題。"; return; }
+
+  const listMarkup = items.length ? `  <ul>\n${items.join("\n")}\n  </ul>` : `  <ul>\n  </ul>`;
+  const result = `<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${escapeHtml(title)}</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6e8f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="${escapeHtml(title)}">
+<style>
+body{margin:0}
+/* layout: 單欄置中，標題下方是一列列的連結 */
+:root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;
+--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:56px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:2rem;margin:0 0 4px;text-wrap:balance}
+p{margin:0;color:var(--muted)}
+ul{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:12px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:inherit;text-decoration:none}
+a.item:hover,a.item:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.item div{min-width:0}
+.item strong{display:block}
+.item small{color:var(--muted);overflow-wrap:anywhere}
+.go{color:var(--accent);white-space:nowrap;font-size:.875rem}
+button{margin-top:24px;width:100%;padding:12px;font:inherit;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:10px;cursor:pointer}
+#help{margin-top:24px;font-size:.875rem}
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="icon-512.png" alt="" width="40" height="40">${escapeHtml(title)}</h1>
+  <p>${escapeHtml(subtitle)}</p>
+${listMarkup}
+  <button id="install" type="button">加到主畫面</button>
+  <p id="help" role="status" hidden></p>
+</main>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const btn = document.getElementById("install");
+const help = document.getElementById("help");
+let deferred;
+// 已經從主畫面開啟時不顯示按鈕
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden = true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
+addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });
+btn.addEventListener("click", async () => {
+  if (deferred) { const p = deferred; deferred = null; await p.prompt(); return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  help.textContent = ios
+    ? "請用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。"
+    : "請開啟瀏覽器選單，選「加到主畫面」或「安裝應用程式」。若是在 LINE 等 App 內開啟，請先改用 Chrome。";
+  help.hidden = false;
+});
+<\/script>
+</body>
+</html>`;
+  $("#output").value = result;
+  $("#status").textContent = `已產生完整 index.html（${items.length} 個連結）。`;
+}
+
+$("#generate").addEventListener("click", generate);
+$("#copy").addEventListener("click", async () => {
+  const output = $("#output");
+  if (!output.value) generate();
+  if (!output.value) return;
+  try {
+    await navigator.clipboard.writeText(output.value);
+    $("#status").textContent = "已複製完整程式碼。";
+  } catch {
+    output.focus();
+    output.select();
+    const copied = document.execCommand("copy");
+    $("#status").textContent = copied ? "已複製完整程式碼。" : "無法自動複製，請手動選取文字複製。";
+  }
+});
+</script>
+</body>
+</html>
