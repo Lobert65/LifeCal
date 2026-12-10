@@ -1,4 +1,4 @@
-const CACHE = "quick-start-v2";
+const CACHE = "quick-start-v4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "可負擔房價試算.html"];
 
 // 逐一快取，某個檔案抓不到也不影響其他檔案

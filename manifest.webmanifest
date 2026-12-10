@@ -1,6 +1,6 @@
 {
-  "name": "Quick Start",
-  "short_name": "Quick Start",
+  "name": "人生計算器",
+  "short_name": "人生計算器",
   "lang": "zh-Hant",
   "id": "index.html",
   "start_url": "index.html",
