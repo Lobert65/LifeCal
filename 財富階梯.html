@@ -853,6 +853,7 @@
       height: auto;
       overflow: visible;
       user-select: none;
+      touch-action: pan-y;
     }
 
     .radar-axis-label {
@@ -961,12 +962,62 @@
       text-align: right;
     }
 
+    /* 解法 1：僅限拖曳圓點，軌道不吃觸控並優先允許上下捲動 */
     .dim-slider {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
-      accent-color: var(--primary);
-      cursor: pointer;
-      margin: 2px 0 4px;
+      height: 24px;
+      background: transparent;
+      margin: 2px 0;
+      touch-action: pan-y;
+      pointer-events: none;
+    }
+
+    .dim-slider::-webkit-slider-runnable-track {
       height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .dim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      margin-top: -7px;
+      cursor: grab;
+      pointer-events: auto;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .dim-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.12);
+      box-shadow: 0 0 0 4px var(--primary-glow), 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+
+    .dim-slider::-moz-range-track {
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .dim-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      pointer-events: auto;
     }
 
     .dim-metrics {
@@ -996,7 +1047,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .param-slider-head label {
@@ -1733,7 +1784,8 @@
       radarSvg.innerHTML = svgParts.join("");
 
       radarSvg.querySelectorAll(".radar-label-group").forEach((grp) => {
-        grp.addEventListener("click", () => {
+        grp.addEventListener("click", (e) => {
+          e.stopPropagation();
           const key = grp.getAttribute("data-dim");
           const card = document.getElementById(`dim-card-${key}`);
           if (card) {
@@ -1758,8 +1810,8 @@
       }
     }
 
-    // 雷達圖上「金錢」可直接點擊調整，其餘四項點擊聚焦至對應滑軌
-    radarSvg.addEventListener("pointerdown", (e) => {
+    // 改用 click 事件避免手機上下捲動頁面時誤觸雷達圖
+    radarSvg.addEventListener("click", (e) => {
       const rect = radarSvg.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const svgX = ((e.clientX - rect.left) / rect.width) * 360;
