@@ -339,33 +339,6 @@ a.item:hover,a.item:focus-visible{border-color:var(--accent);outline:2px solid v
 .go{color:var(--accent);white-space:nowrap;font-size:.875rem}
 div.item{border-style:dashed}
 </style>
-<main>
-  <h1>我的網站入口</h1>
-  <p>我的其他網頁，都從這裡進去。</p>
-  <ul id="list"></ul>
-</main>
-<script>
-// 在這裡填入網址即可，例如 url: "https://..."
-const links = [
-  { name: "個人網站", desc: "關於我與作品", url: "" },
-  { name: "部落格", desc: "文章與筆記", url: "" },
-  { name: "服務介紹", desc: "我能幫你什麼", url: "" },
-  { name: "社群頁面", desc: "追蹤最新消息", url: "" }
-];
-const list = document.getElementById("list");
-for (const l of links) {
-  const el = document.createElement(l.url ? "a" : "div");
-  el.className = "item";
-  if (l.url) { el.href = l.url; el.target = "_blank"; el.rel = "noopener"; }
-  const text = document.createElement("div");
-  const n = document.createElement("strong"); n.textContent = l.name;
-  const d = document.createElement("small"); d.textContent = l.desc;
-  text.append(n, d);
-  const go = document.createElement("span"); go.className = "go";
-  go.textContent = l.url ? "前往 →" : "待填網址";
-  el.append(text, go);
-  const li = document.createElement("li"); li.append(el); list.append(li);
-}
-</script>
+
 
 </body></html>
