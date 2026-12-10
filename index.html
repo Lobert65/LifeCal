@@ -45,6 +45,10 @@ dialog input{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;col
   <h1><img src="icon-512.png" alt="" width="40" height="40">人生計算器</h1>
   <p>(或許是)七八年級在乎的事。</p>
   <ul>
+    <li><a class="item" href="財富階梯.html">
+      <div><strong>我的錢夠嗎？</strong><small>視覺化財富階梯</small></div>
+      <span class="go">前往 →</span>
+    </a></li>
     <li><a class="item" href="可負擔房價試算.html">
       <div><strong>買得起房子嗎？</strong><small>可負擔房價試算</small></div>
       <span class="go">前往 →</span>
@@ -65,7 +69,7 @@ dialog input{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;col
   </form>
 </dialog>
 <script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
 const btn = document.getElementById("install");
 const help = document.getElementById("help");
 let deferred;
