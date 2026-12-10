@@ -116,7 +116,7 @@ footer{font-size:11px;color:var(--muted)}
 </header>
 <div class="col">
   <section aria-label="貸款條件">
-    <div class="row"><label class="label" for="income">月收入<small>萬元</small></label><div class="field"><button type="button" class="step" data-for="income" data-d="-0.5" aria-label="月收入減 0.5 萬">‹</button><input type="number" id="income" min="0" inputmode="decimal" step="any" value="15"><button type="button" class="step" data-for="income" data-d="0.5" aria-label="月收入加 0.5 萬">›</button></div></div>
+    <div class="row"><label class="label" for="income">月收入<small>萬元</small></label><div class="field"><button type="button" class="step" data-for="income" data-d="-0.5" aria-label="月收入減 0.5 萬">‹</button><input type="number" id="income" min="0" inputmode="decimal" step="any" value="10"><button type="button" class="step" data-for="income" data-d="0.5" aria-label="月收入加 0.5 萬">›</button></div></div>
     <div class="row wide"><label class="label" for="down">自備款</label><output id="downOut"></output><div class="track"><input type="range" id="down" min="1" max="20" step="0.1" value="6"><div class="line" id="downOpts" role="group" aria-label="自備款快速選擇（百萬）"></div></div><p class="sub">單位：百萬元。拖曳滑軌，或點選數字。</p></div>
     <div class="row"><span class="label">貸款成數</span><div class="opts" id="ltvOpts" role="group" aria-label="貸款成數"></div></div>
     <div class="row wide"><label class="label" for="rate">貸款利率</label><output id="rateOut"></output><div class="track"><input type="range" id="rate" min="2" max="3.5" step="0.1" value="2.5"><div class="line" id="rateOpts" role="group" aria-label="利率快速選擇（%）"></div></div><p class="sub">單位：年利率 %。</p></div>
