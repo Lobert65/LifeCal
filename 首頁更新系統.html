@@ -143,7 +143,8 @@ body{margin:0}
 :root[data-theme="dark"]{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:56px}
 main{max-width:520px;margin:0 auto}
-h1{font-size:2rem;margin:0 0 4px;text-wrap:balance}
+h1{display:flex;align-items:center;gap:12px;font-size:2rem;margin:0 0 4px;text-wrap:balance;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+h1 img{width:40px;height:40px;border-radius:8px;flex-shrink:0;pointer-events:none}
 p{margin:0;color:var(--muted)}
 ul{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:12px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:inherit;text-decoration:none}
@@ -154,6 +155,14 @@ a.item:hover,a.item:focus-visible{border-color:var(--accent);outline:2px solid v
 .go{color:var(--accent);white-space:nowrap;font-size:.875rem}
 button{margin-top:24px;width:100%;padding:12px;font:inherit;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:10px;cursor:pointer}
 #help{margin-top:24px;font-size:.875rem}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:20px;width:min(320px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:1.1rem;margin:0 0 12px}
+dialog input{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dlg-err{margin-top:8px;font-size:.875rem;color:#e05252;min-height:1.4em}
+.dlg-actions{display:flex;gap:8px;margin-top:12px}
+.dlg-actions button{margin-top:0}
+.dlg-actions .cancel{border-color:var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -164,6 +173,17 @@ ${listMarkup}
   <button id="install" type="button">加到主畫面</button>
   <p id="help" role="status" hidden></p>
 </main>
+<dialog id="adminDialog" aria-labelledby="adminTitle">
+  <form id="adminForm">
+    <h2 id="adminTitle">輸入後台密碼</h2>
+    <input id="adminPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼">
+    <p id="adminErr" class="dlg-err" role="status"></p>
+    <div class="dlg-actions">
+      <button id="adminCancel" class="cancel" type="button">取消</button>
+      <button type="submit">進入</button>
+    </div>
+  </form>
+</dialog>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const btn = document.getElementById("install");
@@ -180,6 +200,62 @@ btn.addEventListener("click", async () => {
     ? "請用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。"
     : "請開啟瀏覽器選單，選「加到主畫面」或「安裝應用程式」。若是在 LINE 等 App 內開啟，請先改用 Chrome。";
   help.hidden = false;
+});
+
+// 長按標題開啟後台密碼輸入框
+const titleEl = document.querySelector("main h1");
+const adminDialog = document.getElementById("adminDialog");
+const adminForm = document.getElementById("adminForm");
+const adminPwd = document.getElementById("adminPwd");
+const adminErr = document.getElementById("adminErr");
+let pressTimer, startX, startY, openedAt = 0;
+
+function openAdminPrompt() {
+  pressTimer = null;
+  openedAt = Date.now();
+  adminPwd.value = "";
+  adminErr.textContent = "";
+  if (typeof adminDialog.showModal === "function") {
+    adminDialog.showModal();
+    adminPwd.focus();
+  } else {
+    const pwd = prompt("請輸入後台密碼");
+    if (pwd === "039830") location.href = "首頁更新系統.html";
+    else if (pwd !== null) alert("密碼錯誤");
+  }
+}
+
+titleEl.addEventListener("contextmenu", e => e.preventDefault());
+titleEl.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  clearTimeout(pressTimer);
+  startX = e.clientX;
+  startY = e.clientY;
+  pressTimer = setTimeout(openAdminPrompt, 800);
+});
+titleEl.addEventListener("pointermove", e => {
+  if (!pressTimer) return;
+  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+    clearTimeout(pressTimer);
+    pressTimer = null;
+  }
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
+  titleEl.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; })
+);
+
+document.getElementById("adminCancel").addEventListener("click", () => adminDialog.close());
+adminDialog.addEventListener("click", e => {
+  if (e.target === adminDialog && Date.now() - openedAt > 300) adminDialog.close();
+});
+adminForm.addEventListener("submit", e => {
+  e.preventDefault();
+  if (adminPwd.value === "039830") {
+    location.href = "首頁更新系統.html";
+  } else {
+    adminErr.textContent = "密碼錯誤，請重新輸入。";
+    adminPwd.select();
+  }
 });
 <\/script>
 </body>
