@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>快速更新工具</title>
-<style id="app-style">
+<style>
 :root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
 *{box-sizing:border-box}
@@ -47,26 +47,44 @@ textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regu
 </style>
 </head>
 <body>
-<main id="app-main">
+<main>
   <h1>快速更新工具</h1>
-  <p>編輯首頁文字、連結與順序，產生 index.html 與本頁更新程式碼。</p>
+  <p>編輯首頁文字、連結與順序，同時產生 index.html 與本頁欄位更新片段。</p>
 
+<!-- ▼ 從這裡開始替換（首頁標題＋首頁連結） ▼ -->
   <section class="panel">
     <h2>首頁標題</h2>
     <label for="pageTitle">標題</label>
-    <input id="pageTitle">
+    <input id="pageTitle" value="人生計算器">
     <label for="pageSubtitle">副標題</label>
-    <input id="pageSubtitle">
+    <input id="pageSubtitle" value="(或許是)七八年級在乎的事。">
   </section>
 
   <section class="panel">
     <h2>首頁連結</h2>
     <p class="hint" style="margin-bottom:12px">拖曳「⠿」或點「↑ / ↓」調整順序。</p>
-    <div id="links"></div>
+    <div id="links">
+      <div class="link-row">
+        <div class="row-head">
+          <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>
+          <div class="row-tools">
+            <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>
+            <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>
+            <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
+          </div>
+        </div>
+        <div class="row-fields">
+          <div><label>連結標題</label><input class="link-title" value="買得起房子嗎？"></div>
+          <div><label>連結副標題</label><input class="link-subtitle" value="可負擔房價試算"></div>
+          <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="可負擔房價試算" placeholder="例如：about"></div>
+        </div>
+      </div>
+    </div>
     <div class="actions">
       <button id="addLink" type="button">＋ 新增連結</button>
     </div>
   </section>
+<!-- ▲ 替換到這裡結束 ▲ -->
 
   <section class="panel">
     <h2>產生結果</h2>
@@ -82,31 +100,13 @@ textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regu
     <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示完整 index.html。"></textarea>
 
     <div class="output-head">
-      <label for="selfOutput">首頁更新系統.html（覆蓋本頁用）</label>
+      <label for="selfOutput">本頁欄位 HTML（貼回標記區替換）</label>
       <button id="copySelf" type="button">一鍵複製</button>
     </div>
-    <textarea id="selfOutput" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示更新後的本頁面程式碼。"></textarea>
+    <textarea id="selfOutput" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示「首頁標題＋首頁連結」的 HTML 片段。"></textarea>
   </section>
 </main>
-<script id="preset-data" type="application/json">
-{
-  "title": "人生計算器",
-  "subtitle": "(或許是)七八年級在乎的事。",
-  "links": [
-    {
-      "title": "我的錢夠嗎？",
-      "subtitle": "視覺化財富階梯",
-      "file": "財富階梯"
-    },
-    {
-      "title": "買得起房子嗎？",
-      "subtitle": "可負擔房價試算",
-      "file": "可負擔房價試算"
-    }
-  ]
-}
-</script>
-<script id="app-script">
+<script>
 const $ = s => document.querySelector(s);
 const links = $("#links");
 let isDirty = true;
@@ -151,29 +151,9 @@ function addLink(title = "", subtitle = "", file = "") {
   updateRowControls();
 }
 
-function loadPreset() {
-  let preset = {
-    title: "人生計算器",
-    subtitle: "(或許是)七八年級在乎的事。",
-    links: [{ title: "買得起房子嗎？", subtitle: "可負擔房價試算", file: "可負擔房價試算" }]
-  };
-  const presetEl = $("#preset-data");
-  if (presetEl) {
-    try {
-      const parsed = JSON.parse(presetEl.textContent);
-      if (parsed && typeof parsed === "object") preset = parsed;
-    } catch {}
-  }
-  $("#pageTitle").value = preset.title || "";
-  $("#pageSubtitle").value = preset.subtitle || "";
-  links.innerHTML = "";
-  const list = Array.isArray(preset.links) && preset.links.length ? preset.links : [{ title: "", subtitle: "", file: "" }];
-  list.forEach(item => addLink(item.title || "", item.subtitle || "", item.file || ""));
-}
+updateRowControls();
 
-loadPreset();
-
-$("#app-main").addEventListener("input", e => {
+$("main").addEventListener("input", e => {
   if (e.target.matches("input")) isDirty = true;
 });
 
@@ -283,37 +263,44 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[ch]));
 
-function buildSelfHtml(presetData) {
-  const mainClone = $("#app-main").cloneNode(true);
-  mainClone.querySelector("#pageTitle").removeAttribute("value");
-  mainClone.querySelector("#pageSubtitle").removeAttribute("value");
-  mainClone.querySelector("#links").innerHTML = "";
-  mainClone.querySelectorAll("textarea").forEach(el => {
-    el.textContent = "";
-    el.value = "";
-  });
-  mainClone.querySelector("#status").textContent = "";
+function buildFieldsSnippet(title, subtitle, linkList) {
+  const rowsData = linkList.length ? linkList : [{ title: "", subtitle: "", file: "" }];
+  const rowsHtml = rowsData.map(item => `      <div class="link-row">
+        <div class="row-head">
+          <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>
+          <div class="row-tools">
+            <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>
+            <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>
+            <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
+          </div>
+        </div>
+        <div class="row-fields">
+          <div><label>連結標題</label><input class="link-title" value="${escapeHtml(item.title)}"></div>
+          <div><label>連結副標題</label><input class="link-subtitle" value="${escapeHtml(item.subtitle)}"></div>
+          <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="${escapeHtml(item.file)}" placeholder="例如：about"></div>
+        </div>
+      </div>`).join("\n");
 
-  const presetJson = JSON.stringify(presetData, null, 2).replace(/<\/script/gi, "<\\/script");
-  const styleText = $("#app-style").textContent;
-  const scriptText = $("#app-script").textContent;
+  return `<!-- ▼ 從這裡開始替換（首頁標題＋首頁連結） ▼ -->
+  <section class="panel">
+    <h2>首頁標題</h2>
+    <label for="pageTitle">標題</label>
+    <input id="pageTitle" value="${escapeHtml(title)}">
+    <label for="pageSubtitle">副標題</label>
+    <input id="pageSubtitle" value="${escapeHtml(subtitle)}">
+  </section>
 
-  return [
-    `<!doctype html>`,
-    `<html lang="zh-Hant">`,
-    `<head>`,
-    `<meta charset="utf-8">`,
-    `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">`,
-    `<title>快速更新工具</title>`,
-    `<style id="app-style">${styleText}</style>`,
-    `</head>`,
-    `<body>`,
-    mainClone.outerHTML,
-    `<script id="preset-data" type="application/json">\n${presetJson}\n<\/script>`,
-    `<script id="app-script">${scriptText}<\/script>`,
-    `</body>`,
-    `</html>`
-  ].join("\n");
+  <section class="panel">
+    <h2>首頁連結</h2>
+    <p class="hint" style="margin-bottom:12px">拖曳「⠿」或點「↑ / ↓」調整順序。</p>
+    <div id="links">
+${rowsHtml}
+    </div>
+    <div class="actions">
+      <button id="addLink" type="button">＋ 新增連結</button>
+    </div>
+  </section>
+<!-- ▲ 替換到這裡結束 ▲ -->`;
 }
 
 function generate() {
@@ -321,7 +308,7 @@ function generate() {
   const subtitle = $("#pageSubtitle").value.trim();
   const rows = [...links.querySelectorAll(".link-row")];
   const items = [];
-  const presetLinks = [];
+  const linkData = [];
 
   for (const [i, row] of rows.entries()) {
     const linkTitle = row.querySelector(".link-title").value.trim();
@@ -332,7 +319,7 @@ function generate() {
       $("#status").textContent = `第 ${i + 1} 個連結尚未填完，請補齊標題、副標題與檔案名稱。`;
       return false;
     }
-    presetLinks.push({ title: linkTitle, subtitle: linkSubtitle, file });
+    linkData.push({ title: linkTitle, subtitle: linkSubtitle, file });
     items.push(`    <li><a class="item" href="${escapeHtml(file)}.html">\n      <div><strong>${escapeHtml(linkTitle)}</strong><small>${escapeHtml(linkSubtitle)}</small></div>\n      <span class="go">前往 →</span>\n    </a></li>`);
   }
 
@@ -478,7 +465,7 @@ adminForm.addEventListener("submit", e => {
 </html>`;
 
   $("#output").value = result;
-  $("#selfOutput").value = buildSelfHtml({ title, subtitle, links: presetLinks });
+  $("#selfOutput").value = buildFieldsSnippet(title, subtitle, linkData);
   isDirty = false;
   $("#status").textContent = `已產生程式碼（共 ${items.length} 個連結）。`;
   return true;
@@ -495,14 +482,13 @@ async function copyTextarea(el, label) {
   } catch {
     el.focus();
     el.select();
-    const copied = document.execCommand("copy");
-    $("#status").textContent = copied ? `已複製 ${label}。` : "無法自動複製，請手動選取文字複製。";
+    $("#status").textContent = "已選取程式碼，請按 Ctrl+C（或長按複製）。";
   }
 }
 
 $("#generate").addEventListener("click", generate);
 $("#copy").addEventListener("click", () => copyTextarea($("#output"), "index.html"));
-$("#copySelf").addEventListener("click", () => copyTextarea($("#selfOutput"), "首頁更新系統.html"));
+$("#copySelf").addEventListener("click", () => copyTextarea($("#selfOutput"), "本頁欄位 HTML"));
 </script>
 </body>
 </html>
