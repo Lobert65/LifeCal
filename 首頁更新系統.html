@@ -185,7 +185,7 @@ ${listMarkup}
   </form>
 </dialog>
 <script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
 const btn = document.getElementById("install");
 const help = document.getElementById("help");
 let deferred;
