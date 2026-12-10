@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的財富階梯</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-mid: #14b8a6;
+      --primary-dark: #0f4c45;
+      --primary-light: #ccfbf1;
+      --primary-glow: rgba(15, 118, 110, 0.25);
+      --danger: #dc2626;
+      --track-bg: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    /* Linear UI Style Left-Aligned Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header .back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    header .back:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Responsive Layout: Portrait vs Landscape */
+    .layout {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    /* 橫向頁面：左欄略小於右欄，底部切齊 */
+    @media (orientation: landscape) {
+      .layout {
+        grid-template-columns: minmax(300px, 380px) 1fr;
+        grid-template-rows: auto auto 1fr;
+        align-items: stretch;
+      }
+
+      .input-card {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      .ladder-card {
+        grid-column: 1;
+        grid-row: 2 / 4;
+        height: 100%;
+      }
+
+      .intro-card {
+        grid-column: 2;
+        grid-row: 1 / 3;
+      }
+
+      .rule-card {
+        grid-column: 2;
+        grid-row: 3;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+    }
+
+    /* 直向頁面：上方為輸入及每日花費額度，下方左側為數線，下方右側為介紹 */
+    @media (orientation: portrait) {
+      .layout {
+        grid-template-columns: minmax(148px, 43%) 1fr;
+        gap: 14px;
+        align-items: stretch;
+      }
+
+      .input-card {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+
+      .rule-card {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .ladder-card {
+        grid-column: 1;
+        grid-row: 3;
+        padding: 14px 10px;
+        height: 100%;
+      }
+
+      .intro-card {
+        grid-column: 2;
+        grid-row: 3;
+        padding: 16px 14px;
+        height: 100%;
+      }
+    }
+
+    /* Input Card */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (orientation: portrait) and (min-width: 560px) {
+      .input-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: stretch;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      padding: 9px 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: transparent;
+    }
+
+    .input-unit-badge {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .input-row select {
+      border: none;
+      border-left: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 0 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .helper-text {
+      margin-top: 5px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 0.01% Rule Card */
+    .rule-card {
+      border-left: 5px solid var(--primary);
+    }
+
+    .rule-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+      margin: 2px 0 6px;
+    }
+
+    .rule-desc {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .rule-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-item span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .metric-item strong {
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    /* Intro Card (介紹) */
+    .intro-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .intro-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .intro-hero-label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .current-tier-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tier-pill {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .tier-name-big {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .tier-sub-big {
+      font-size: 0.92rem;
+      color: #5eead4;
+      font-weight: 600;
+    }
+
+    .next-goal {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .progress-bar-wrap {
+      margin-top: 6px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2dd4bf, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Segmented Grid Progressbar integrated into Intro Body */
+    .intro-body {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lv-progress-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .lv-seg {
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: #e2e8f0; /* 未達成：淺色 */
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+      padding: 0;
+    }
+
+    .lv-seg:hover {
+      transform: scaleY(1.25);
+    }
+
+    .lv-seg.reached {
+      background: var(--primary-mid); /* 已跨越：較深色 */
+    }
+
+    .lv-seg.viewing {
+      background: var(--primary-dark); /* 現在點選敘述：更深色 */
+      box-shadow: 0 0 0 2px rgba(15, 76, 69, 0.2);
+    }
+
+    .intro-body-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .intro-body-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .intro-badge-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .intro-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .intro-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 0.87rem;
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .intro-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    /* Simplified Vertical Logarithmic Scale */
+    .ladder-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ladder-stage {
+      position: relative;
+      flex: 1;
+      min-height: 255px;
+      width: 100%;
+      user-select: none;
+    }
+
+    @media (orientation: portrait) {
+      .ladder-stage {
+        min-height: 340px;
+      }
+    }
+
+    .axis-amounts {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 48px;
+    }
+
+    .amount-tick-label {
+      position: absolute;
+      right: 0;
+      transform: translateY(50%);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: color 0.25s;
+    }
+
+    .amount-tick-label.reached {
+      color: var(--primary);
+    }
+
+    .axis-track-wrap {
+      position: absolute;
+      left: 68px;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .axis-track {
+      position: relative;
+      width: 7px;
+      height: 100%;
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .axis-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(180deg, #f59e0b 0%, #0f766e 55%, #14b8a6 100%);
+      border-radius: 999px;
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tick-mark {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, 50%);
+      width: 15px;
+      height: 2px;
+      background: #64748b;
+      z-index: 2;
+    }
+
+    .tick-mark.minor {
+      width: 8px;
+      height: 1px;
+      background: #cbd5e1;
+      z-index: 1;
+    }
+
+    .user-marker {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, 50%);
+      z-index: 10;
+      transition: bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .marker-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3.5px solid var(--danger);
+      box-shadow: 0 0 0 3.5px rgba(220, 38, 38, 0.2), 0 2px 6px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    .marker-arrow-left {
+      position: absolute;
+      right: 18px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 8px solid var(--danger);
+      filter: drop-shadow(0 2px 4px rgba(220, 38, 38, 0.35));
+    }
+
+    .tier-zones {
+      position: absolute;
+      left: 92px;
+      right: 0;
+      top: 0;
+      bottom: 0;
+    }
+
+    .boundary-line {
+      position: absolute;
+      left: -8px;
+      right: 0;
+      height: 1px;
+      border-top: 1px dashed #cbd5e1;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .tier-item {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: rgba(248, 250, 252, 0.75);
+      border: 1.5px solid transparent;
+      transition: all 0.2s ease;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    .tier-item:hover {
+      background: #f1f5f9;
+    }
+
+    .tier-item.active {
+      background: #f0fdfa;
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px -4px rgba(15, 118, 110, 0.18);
+      z-index: 5;
+    }
+
+    .tier-item.passed {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .tier-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lv-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .tier-item.active .lv-badge {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tier-item.passed .lv-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .tier-titles {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .tier-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .tier-subtitle {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .tier-item.active .tier-subtitle {
+      color: var(--primary);
+    }
+
+    @media (orientation: portrait) and (max-width: 560px) {
+      body {
+        padding: 16px 12px 32px;
+      }
+      .axis-amounts {
+        width: 38px;
+      }
+      .amount-tick-label {
+        font-size: 0.68rem;
+      }
+      .axis-track-wrap {
+        left: 52px;
+        width: 16px;
+      }
+      .marker-arrow-left {
+        right: 16px;
+        border-top-width: 4px;
+        border-bottom-width: 4px;
+        border-left-width: 7px;
+      }
+      .tier-zones {
+        left: 72px;
+      }
+      .tier-item {
+        padding: 3px 6px;
+      }
+      .tier-left {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+      }
+      .tier-titles {
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .lv-badge {
+        font-size: 0.64rem;
+        padding: 1px 5px;
+      }
+      .tier-title {
+        font-size: 0.78rem;
+      }
+      .tier-subtitle {
+        font-size: 0.68rem;
+      }
+      .intro-list li {
+        font-size: 0.82rem;
+      }
+      .rule-value {
+        font-size: 1.55rem;
+      }
+    }
+
+    /* Bottom Section: 5 Forms of Wealth Radar & Self-Assessment */
+    .radar-section {
+      padding: 22px;
+    }
+
+    .radar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .radar-header-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .radar-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: var(--primary-dark);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .radar-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .radar-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-chart-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .radar-svg {
+      width: 100%;
+      max-width: 350px;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+
+    .radar-axis-label {
+      font-size: 13px;
+      font-weight: 700;
+      fill: var(--text-main);
+      cursor: pointer;
+    }
+
+    .radar-axis-score {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--primary);
+    }
+
+    .radar-insight {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .radar-insight strong {
+      color: var(--text-main);
+    }
+
+    .wealth-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wealth-dim-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .wealth-dim-card.highlighted {
+      border-color: var(--primary);
+      background: #f0fdfa;
+    }
+
+    .dim-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .dim-name-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dim-name {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .dim-def {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .dim-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sync-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .sync-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .dim-score-badge {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--primary);
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .dim-slider {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 2px 0 6px;
+      height: 6px;
+    }
+
+    .dim-metrics {
+      font-size: 0.76rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
+      <h1>我的財富階梯</h1>
+    </header>
+
+    <main class="layout">
+      <!-- 1. 輸入 -->
+      <section class="card input-card">
+        <div class="section-title">財務現況輸入</div>
+        <div class="input-grid">
+          <div class="input-group">
+            <label for="monthlyIncome">月收入</label>
+            <div class="input-row">
+              <input id="monthlyIncome" type="number" min="0" step="0.5" value="10" placeholder="請輸入月收入" />
+              <span class="input-unit-badge">萬 / 月</span>
+            </div>
+            <div class="helper-text">
+              <span id="dailyIncomeHelper">日均薪 NT$ 3,333</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="netWorthInput">淨資產</label>
+            <div class="input-row">
+              <input id="netWorthInput" type="number" step="any" value="500" placeholder="請輸入淨資產" />
+              <select id="netWorthUnit" aria-label="淨資產單位">
+                <option value="10000" selected>萬</option>
+                <option value="100000000">億</option>
+                <option value="1000000000000">兆</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 每日花費額度 (0.01%法則) -->
+      <section class="card rule-card">
+        <div class="section-title">「0.01%法則」每日花費額度</div>
+        <div class="rule-value" id="dailySafeSpend">NT$ 500 / 天</div>
+        <p class="rule-desc">
+          計算淨資產的 <strong>0.01%</strong>（約等於年化 3.65% 保守報酬），代表每天可以<strong>不侵蝕本金</strong>的花費額度。
+        </p>
+        <div class="rule-metrics">
+          <div class="metric-item">
+            <span>每月被動額度</span>
+            <strong id="monthlySafeSpend">NT$ 15,000</strong>
+          </div>
+          <div class="metric-item">
+            <span>佔月收入比例</span>
+            <strong id="incomeCoverage">15.0%</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 簡化數線 / 數列 -->
+      <section class="card ladder-card">
+        <div class="section-title">財富數線</div>
+        <div class="ladder-stage" id="ladderStage">
+          <div class="axis-amounts" id="axisAmounts"></div>
+
+          <div class="axis-track-wrap">
+            <div class="axis-track">
+              <div class="axis-fill" id="axisFill" style="height: 0%;"></div>
+            </div>
+            <div id="axisTicks"></div>
+            <div class="user-marker" id="userMarker" style="bottom: 16.67%;" aria-label="目前資產位置">
+              <div class="marker-arrow-left"></div>
+              <div class="marker-dot"></div>
+            </div>
+          </div>
+
+          <div class="tier-zones" id="tierZones"></div>
+        </div>
+      </section>
+
+      <!-- 4. 介紹 -->
+      <section class="card intro-card">
+        <div class="intro-hero">
+          <div class="intro-hero-label">目前所處階層</div>
+          <div class="current-tier-header">
+            <span class="tier-pill" id="currentLvBadge">Lv3</span>
+            <span class="tier-name-big" id="currentLvTitle">中產</span>
+            <span class="tier-sub-big" id="currentLvSubtitle">· 餐廳自由</span>
+          </div>
+          <div class="next-goal">
+            <div id="nextGoalText">距離 Lv4 (3000萬) 還差 2,500 萬</div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="nextGoalBar" style="width: 7.4%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="intro-body">
+          <!-- 格狀 Progressbar：融合於敘述標題上面，無標籤名稱 -->
+          <div class="lv-progress-grid" id="lvProgressGrid" role="tablist" aria-label="切換階層敘述"></div>
+
+          <div class="intro-body-header">
+            <div class="intro-body-title" id="introBodyTitle">Lv3 中產 · 餐廳自由</div>
+            <span class="intro-badge-status" id="introBodyBadge">目前所在階層</span>
+          </div>
+          <ul class="intro-list" id="introList"></ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- 5. 下方五角型雷達圖：財富的五個形式自評互動 -->
+    <section class="card radar-section">
+      <div class="radar-header">
+        <div class="radar-header-title">財富的五個形式 · 五維自評</div>
+        <div class="radar-summary-pill">
+          <span>綜合分數</span>
+          <strong id="radarAvgScore">6.4 / 10</strong>
+        </div>
+      </div>
+
+      <div class="radar-grid">
+        <div class="radar-chart-box">
+          <svg class="radar-svg" id="radarSvg" viewBox="0 0 360 320" aria-label="財富五形式雷達圖"></svg>
+          <div class="radar-insight" id="radarInsight">
+            優勢：<strong>金錢</strong> ｜ 可優先補強：<strong>時間</strong>
+          </div>
+        </div>
+
+        <div class="wealth-sliders" id="wealthSliders"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 5 道對數邊界刻度：30萬、300萬、3000萬、3億、30億，均分出 Lv1(30萬以下) ~ Lv6(30億以上)
+    const TICKS = [
+      { value: 300000, label: "30萬", bottomPct: 16.67 },
+      { value: 3000000, label: "300萬", bottomPct: 33.33 },
+      { value: 30000000, label: "3000萬", bottomPct: 50.0 },
+      { value: 300000000, label: "3億", bottomPct: 66.67 },
+      { value: 3000000000, label: "30億", bottomPct: 83.33 }
+    ];
+
+    const MINOR_TICKS = [1e5, 1e6, 1e7, 1e8, 1e9];
+
+    const TIERS = [
+      {
+        lv: 1,
+        minThreshold: 0,
+        nextThreshold: 300000,
+        nextLabel: "30萬",
+        title: "底層",
+        subtitle: "月光族",
+        zoneBottom: 1.5,
+        zoneTop: 15.2,
+        notes: [
+          "可以操作和容錯空間少。",
+          "目標：建立安全感。減少不必要開支及提高收入。",
+          "盡可能減少債務及增加人脈。",
+          "建立緊急預備金。"
+        ]
+      },
+      {
+        lv: 2,
+        minThreshold: 300000,
+        nextThreshold: 3000000,
+        nextLabel: "300萬",
+        title: "工薪",
+        subtitle: "買菜自由",
+        zoneBottom: 18.0,
+        zoneTop: 31.8,
+        notes: [
+          "「學習」在這個時候最具效益。",
+          "目標：持續投資自我。"
+        ]
+      },
+      {
+        lv: 3,
+        minThreshold: 3000000,
+        nextThreshold: 30000000,
+        nextLabel: "3000萬",
+        title: "中產",
+        subtitle: "餐廳自由",
+        zoneBottom: 34.7,
+        zoneTop: 48.5,
+        notes: [
+          "「投資」改變命運。",
+          "嘗試多元副業或不同型態的工作。",
+          "減少過度消費 (如房產)。"
+        ]
+      },
+      {
+        lv: 4,
+        minThreshold: 30000000,
+        nextThreshold: 300000000,
+        nextLabel: "3億",
+        title: "中上層",
+        subtitle: "旅行自由",
+        zoneBottom: 51.4,
+        zoneTop: 65.2,
+        notes: [
+          "分散投資完全互不隸屬的資產。",
+          "財務成長會進入瓶頸期。",
+          "思考「改變」。"
+        ]
+      },
+      {
+        lv: 5,
+        minThreshold: 300000000,
+        nextThreshold: 3000000000,
+        nextLabel: "30億",
+        title: "上層",
+        subtitle: "居住自由",
+        zoneBottom: 68.0,
+        zoneTop: 81.8,
+        notes: [
+          "「擴張或是重新創立？」",
+          "注意個人負債、心理變化、疲勞、健康、子女的身心問題。"
+        ]
+      },
+      {
+        lv: 6,
+        minThreshold: 3000000000,
+        nextThreshold: null,
+        nextLabel: null,
+        title: "富豪",
+        subtitle: "影響力自由",
+        zoneBottom: 84.7,
+        zoneTop: 98.5,
+        notes: [
+          "不應再在意物質層面的滿足。",
+          "守護財富。小心非財務風險 (訴訟、離婚) 和不明智的決策。"
+        ]
+      }
+    ];
+
+    const WEALTH_DIMS = [
+      {
+        key: "financial",
+        name: "金錢",
+        en: "Financial",
+        def: "購買力、安全底氣與選擇自由度",
+        metrics: "淨資產減負債 ／ 被動收入覆蓋開銷比 ／ 停工後自由跑道月數",
+        score: 6,
+        syncable: true
+      },
+      {
+        key: "social",
+        name: "社交",
+        en: "Social",
+        def: "深度人際連結與支持網絡",
+        metrics: "凌晨三點可求助的核心摯友數 (3–5人) ／ 每週深度互動時數",
+        score: 7
+      },
+      {
+        key: "mental",
+        name: "精神",
+        en: "Mental",
+        def: "內在平靜、意義感與心理韌性",
+        metrics: "平靜專注與焦慮內耗時間比 ／ 日常行動符合價值觀佔比",
+        score: 7
+      },
+      {
+        key: "physical",
+        name: "身體",
+        en: "Physical",
+        def: "支撐體驗的生理活力與健康壽命",
+        metrics: "靜息心率、VO₂ max 與體脂指標 ／ 7–8小時優質睡眠與清醒度",
+        score: 6
+      },
+      {
+        key: "time",
+        name: "時間",
+        en: "Time",
+        def: "自主支配「何時、做什麼、與誰」的掌控力",
+        metrics: "扣掉睡眠與義務後的自主小時數 ／ 行事曆無排程空白率",
+        score: 6
+      }
+    ];
+
+    const monthlyIncomeEl = document.getElementById("monthlyIncome");
+    const netWorthInputEl = document.getElementById("netWorthInput");
+    const netWorthUnitEl = document.getElementById("netWorthUnit");
+    const dailyIncomeHelper = document.getElementById("dailyIncomeHelper");
+
+    const currentLvBadge = document.getElementById("currentLvBadge");
+    const currentLvTitle = document.getElementById("currentLvTitle");
+    const currentLvSubtitle = document.getElementById("currentLvSubtitle");
+    const nextGoalText = document.getElementById("nextGoalText");
+    const nextGoalBar = document.getElementById("nextGoalBar");
+
+    const dailySafeSpend = document.getElementById("dailySafeSpend");
+    const monthlySafeSpend = document.getElementById("monthlySafeSpend");
+    const incomeCoverage = document.getElementById("incomeCoverage");
+
+    const axisAmounts = document.getElementById("axisAmounts");
+    const axisTicks = document.getElementById("axisTicks");
+    const tierZones = document.getElementById("tierZones");
+    const axisFill = document.getElementById("axisFill");
+    const userMarker = document.getElementById("userMarker");
+
+    const lvProgressGrid = document.getElementById("lvProgressGrid");
+    const introBodyTitle = document.getElementById("introBodyTitle");
+    const introBodyBadge = document.getElementById("introBodyBadge");
+    const introList = document.getElementById("introList");
+
+    const radarSvg = document.getElementById("radarSvg");
+    const wealthSliders = document.getElementById("wealthSliders");
+    const radarAvgScore = document.getElementById("radarAvgScore");
+    const radarInsight = document.getElementById("radarInsight");
+
+    let currentActualLv = 3;
+    let viewingLv = 3;
+    let latestNetWorthTwd = 5000000;
+    let latestIncomeTwd = 100000;
+
+    function initScale() {
+      TICKS.forEach((tickItem, idx) => {
+        const lbl = document.createElement("div");
+        lbl.className = "amount-tick-label";
+        lbl.id = `tick-lbl-${idx}`;
+        lbl.style.bottom = `${tickItem.bottomPct}%`;
+        lbl.textContent = tickItem.label;
+        axisAmounts.appendChild(lbl);
+
+        const tick = document.createElement("div");
+        tick.className = "tick-mark";
+        tick.style.bottom = `${tickItem.bottomPct}%`;
+        axisTicks.appendChild(tick);
+
+        const line = document.createElement("div");
+        line.className = "boundary-line";
+        line.style.bottom = `${tickItem.bottomPct}%`;
+        tierZones.appendChild(line);
+      });
+
+      MINOR_TICKS.forEach((val) => {
+        const pct = valueToPercent(val);
+        const tick = document.createElement("div");
+        tick.className = "tick-mark minor";
+        tick.style.bottom = `${pct}%`;
+        axisTicks.appendChild(tick);
+      });
+
+      TIERS.forEach((tier) => {
+        const card = document.createElement("div");
+        card.className = "tier-item";
+        card.id = `tier-lv${tier.lv}`;
+        card.style.bottom = `${tier.zoneBottom}%`;
+        card.style.height = `${tier.zoneTop - tier.zoneBottom}%`;
+        card.innerHTML = `
+          <div class="tier-left">
+            <span class="lv-badge">Lv${tier.lv}</span>
+            <div class="tier-titles">
+              <span class="tier-title">${tier.title}</span>
+              <span class="tier-subtitle">${tier.subtitle}</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          viewingLv = tier.lv;
+          renderIntro();
+        });
+        tierZones.appendChild(card);
+
+        // 格狀 Progressbar 分段（無標籤名稱）
+        const seg = document.createElement("button");
+        seg.type = "button";
+        seg.className = "lv-seg";
+        seg.id = `lv-seg-${tier.lv}`;
+        seg.setAttribute("aria-label", `Lv${tier.lv} ${tier.title}`);
+        seg.addEventListener("click", () => {
+          viewingLv = tier.lv;
+          renderIntro();
+        });
+        lvProgressGrid.appendChild(seg);
+      });
+    }
+
+    // 30萬(3e5)=>16.67%, 300萬=>33.33%, 3000萬=>50%, 3億=>66.67%, 30億=>83.33%
+    function valueToPercent(twd) {
+      if (!isFinite(twd) || twd <= 0) return 2;
+      const logStep = Math.log10(twd / 300000);
+      if (logStep < 0) {
+        return Math.max(2, 16.67 + logStep * 7.3);
+      }
+      if (logStep > 4) {
+        return Math.min(97, 83.33 + (logStep - 4) * 5.2);
+      }
+      return 16.67 + logStep * 16.6667;
+    }
+
+    function formatCurrency(val) {
+      if (!isFinite(val)) return "0";
+      if (Math.abs(val) < 100 && val !== 0) {
+        return val.toLocaleString("zh-TW", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      }
+      return Math.round(val).toLocaleString("zh-TW");
+    }
+
+    function formatShortTwd(twd) {
+      if (twd < 0) return `負債 ${formatShortTwd(Math.abs(twd))}`;
+      if (twd >= 1e12) return `${(twd / 1e12).toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 兆`;
+      if (twd >= 1e8) return `${(twd / 1e8).toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 億`;
+      if (twd >= 1e4) return `${(twd / 1e4).toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 萬`;
+      return `${Math.round(twd).toLocaleString("zh-TW")} 元`;
+    }
+
+    function renderIntro() {
+      const tier = TIERS.find((t) => t.lv === viewingLv) || TIERS[0];
+      introBodyTitle.textContent = `Lv${tier.lv} ${tier.title} · ${tier.subtitle}`;
+
+      if (viewingLv === currentActualLv) {
+        introBodyBadge.textContent = "目前所在階層";
+      } else {
+        introBodyBadge.textContent = viewingLv > currentActualLv ? "下一階段目標" : "已跨越階層";
+      }
+
+      introList.innerHTML = tier.notes.map((line) => `<li>${line}</li>`).join("");
+
+      TIERS.forEach((t) => {
+        const seg = document.getElementById(`lv-seg-${t.lv}`);
+        seg.classList.toggle("reached", t.lv <= currentActualLv);
+        seg.classList.toggle("viewing", t.lv === viewingLv);
+      });
+    }
+
+    function update() {
+      const incomeWan = Math.max(0, parseFloat(monthlyIncomeEl.value) || 0);
+      const incomeTwd = incomeWan * 10000;
+      const dailyIncome = incomeTwd / 30;
+
+      const rawNetWorth = parseFloat(netWorthInputEl.value);
+      const unitMultiplier = parseFloat(netWorthUnitEl.value);
+      const netWorthTwd = isNaN(rawNetWorth) ? 0 : rawNetWorth * unitMultiplier;
+
+      latestNetWorthTwd = netWorthTwd;
+      latestIncomeTwd = incomeTwd;
+
+      dailyIncomeHelper.textContent = `日均薪 NT$ ${formatCurrency(dailyIncome)}`;
+
+      const safeBase = Math.max(0, netWorthTwd);
+      const daily001 = safeBase * 0.0001;
+      const monthly001 = daily001 * 30;
+
+      dailySafeSpend.textContent = `NT$ ${formatCurrency(daily001)} / 天`;
+      monthlySafeSpend.textContent = `NT$ ${formatCurrency(monthly001)}`;
+
+      if (incomeTwd > 0) {
+        const pct = (monthly001 / incomeTwd) * 100;
+        incomeCoverage.textContent = `${pct >= 100 ? Math.round(pct).toLocaleString("zh-TW") : pct.toFixed(1)}%`;
+      } else {
+        incomeCoverage.textContent = monthly001 > 0 ? "∞ (純被動)" : "0%";
+      }
+
+      let currentTier = TIERS[0];
+      for (let i = TIERS.length - 1; i >= 0; i--) {
+        if (netWorthTwd >= TIERS[i].minThreshold) {
+          currentTier = TIERS[i];
+          break;
+        }
+      }
+
+      currentActualLv = currentTier.lv;
+      viewingLv = currentTier.lv;
+
+      currentLvBadge.textContent = `Lv${currentTier.lv}`;
+      currentLvTitle.textContent = currentTier.title;
+      currentLvSubtitle.textContent = `· ${currentTier.subtitle}`;
+
+      if (currentTier.lv === 6) {
+        nextGoalText.textContent = "已登頂最高階層 Lv6！擁有影響力自由。";
+        nextGoalBar.style.width = "100%";
+      } else {
+        const diff = Math.max(0, currentTier.nextThreshold - netWorthTwd);
+        const span = currentTier.nextThreshold - currentTier.minThreshold;
+        const progress = span > 0 ? Math.max(0, Math.min(100, ((netWorthTwd - currentTier.minThreshold) / span) * 100)) : 0;
+
+        let etaText = "";
+        if (incomeTwd > 0 && diff > 0) {
+          const months = diff / incomeTwd;
+          if (months >= 12) {
+            etaText = `（約需 ${(months / 12).toFixed(1)} 年全額儲蓄）`;
+          } else {
+            etaText = `（約需 ${Math.ceil(months)} 個月全額儲蓄）`;
+          }
+        }
+        nextGoalText.textContent = `距離 Lv${currentTier.lv + 1} (${currentTier.nextLabel}) 還差 ${formatShortTwd(diff)}${etaText}`;
+        nextGoalBar.style.width = `${progress.toFixed(1)}%`;
+      }
+
+      const pctPos = valueToPercent(netWorthTwd);
+      axisFill.style.height = `${pctPos}%`;
+      userMarker.style.bottom = `${pctPos}%`;
+
+      TICKS.forEach((tickItem, idx) => {
+        const lbl = document.getElementById(`tick-lbl-${idx}`);
+        lbl.classList.toggle("reached", netWorthTwd >= tickItem.value);
+      });
+
+      TIERS.forEach((tier) => {
+        const card = document.getElementById(`tier-lv${tier.lv}`);
+        card.classList.remove("active", "passed");
+
+        if (tier.lv === currentTier.lv) {
+          card.classList.add("active");
+        } else if (tier.lv < currentTier.lv) {
+          card.classList.add("passed");
+        }
+      });
+
+      renderIntro();
+    }
+
+    /* ================= 5 Forms of Wealth Radar & Self-Assessment ================= */
+    const RADAR_CX = 180;
+    const RADAR_CY = 162;
+    const RADAR_R = 104;
+
+    function getPentagonPoint(index, ratio) {
+      const angle = -Math.PI / 2 + (index * 2 * Math.PI) / 5;
+      return {
+        x: RADAR_CX + RADAR_R * ratio * Math.cos(angle),
+        y: RADAR_CY + RADAR_R * ratio * Math.sin(angle),
+        angle
+      };
+    }
+
+    function initWealthSliders() {
+      wealthSliders.innerHTML = "";
+      WEALTH_DIMS.forEach((dim, idx) => {
+        const card = document.createElement("div");
+        card.className = "wealth-dim-card";
+        card.id = `dim-card-${dim.key}`;
+
+        const syncBtnHtml = dim.syncable
+          ? `<button type="button" class="sync-btn" id="syncFinancialBtn">依上方資產估算</button>`
+          : "";
+
+        card.innerHTML = `
+          <div class="dim-top">
+            <div class="dim-name-wrap">
+              <span class="dim-name">${idx + 1}. ${dim.name}</span>
+              <span class="dim-def">${dim.def}</span>
+            </div>
+            <div class="dim-right">
+              ${syncBtnHtml}
+              <span class="dim-score-badge" id="dim-score-${dim.key}">${dim.score} / 10</span>
+            </div>
+          </div>
+          <input class="dim-slider" id="dim-slider-${dim.key}" type="range" min="1" max="10" step="0.5" value="${dim.score}" aria-label="${dim.name}財富自評分數" />
+          <div class="dim-metrics">${dim.metrics}</div>
+        `;
+
+        wealthSliders.appendChild(card);
+
+        const slider = card.querySelector(".dim-slider");
+        slider.addEventListener("input", (e) => {
+          dim.score = parseFloat(e.target.value);
+          renderRadar();
+        });
+        slider.addEventListener("focus", () => highlightDim(dim.key));
+        slider.addEventListener("blur", () => highlightDim(null));
+
+        if (dim.syncable) {
+          card.querySelector("#syncFinancialBtn").addEventListener("click", () => {
+            // Map net worth log scale cleanly to 1-10
+            let estimated = 2;
+            if (latestNetWorthTwd > 0) {
+              const logPos = Math.log10(latestNetWorthTwd / 30000);
+              estimated = Math.max(1, Math.min(10, Math.round((1 + logPos * 1.5) * 2) / 2));
+            }
+            dim.score = estimated;
+            slider.value = estimated;
+            renderRadar();
+          });
+        }
+      });
+    }
+
+    function highlightDim(key) {
+      WEALTH_DIMS.forEach((d) => {
+        const el = document.getElementById(`dim-card-${d.key}`);
+        if (el) el.classList.toggle("highlighted", d.key === key);
+      });
+    }
+
+    function renderRadar() {
+      const levels = [0.2, 0.4, 0.6, 0.8, 1.0];
+      let svgParts = [];
+
+      // Concentric pentagon grid rings
+      levels.forEach((lvl, i) => {
+        const pts = WEALTH_DIMS.map((_, idx) => {
+          const p = getPentagonPoint(idx, lvl);
+          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+        }).join(" ");
+        svgParts.push(
+          `<polygon points="${pts}" fill="${i === levels.length - 1 ? '#f8fafc' : 'none'}" stroke="#cbd5e1" stroke-width="${i === levels.length - 1 ? 1.4 : 0.9}" />`
+        );
+      });
+
+      // Radial axis lines
+      WEALTH_DIMS.forEach((_, idx) => {
+        const p = getPentagonPoint(idx, 1.0);
+        svgParts.push(
+          `<line x1="${RADAR_CX}" y1="${RADAR_CY}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" />`
+        );
+      });
+
+      // Data polygon
+      const dataPts = WEALTH_DIMS.map((dim, idx) => {
+        const p = getPentagonPoint(idx, dim.score / 10);
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }).join(" ");
+      svgParts.push(
+        `<polygon points="${dataPts}" fill="rgba(15, 118, 110, 0.22)" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round" />`
+      );
+
+      // Vertices & Labels
+      WEALTH_DIMS.forEach((dim, idx) => {
+        const pt = getPentagonPoint(idx, dim.score / 10);
+        svgParts.push(
+          `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" />`
+        );
+
+        const labelPos = getPentagonPoint(idx, 1.24);
+        let anchor = "middle";
+        if (Math.cos(labelPos.angle) > 0.25) anchor = "start";
+        else if (Math.cos(labelPos.angle) < -0.25) anchor = "end";
+
+        const dyOffset = Math.sin(labelPos.angle) < -0.5 ? -4 : Math.sin(labelPos.angle) > 0.5 ? 6 : 0;
+
+        svgParts.push(`
+          <g class="radar-label-group" data-dim="${dim.key}" style="cursor:pointer;">
+            <text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + dyOffset).toFixed(1)}" text-anchor="${anchor}" class="radar-axis-label">${dim.name}</text>
+            <text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + dyOffset + 15).toFixed(1)}" text-anchor="${anchor}" class="radar-axis-score">${dim.score}</text>
+          </g>
+        `);
+
+        // Update badge text
+        const scoreBadge = document.getElementById(`dim-score-${dim.key}`);
+        if (scoreBadge) scoreBadge.textContent = `${dim.score} / 10`;
+      });
+
+      radarSvg.innerHTML = svgParts.join("");
+
+      // Click on radar label to highlight & focus slider
+      radarSvg.querySelectorAll(".radar-label-group").forEach((grp) => {
+        grp.addEventListener("click", () => {
+          const key = grp.getAttribute("data-dim");
+          const slider = document.getElementById(`dim-slider-${key}`);
+          if (slider) {
+            slider.focus();
+            highlightDim(key);
+          }
+        });
+      });
+
+      // Summary & Balance Insight
+      const total = WEALTH_DIMS.reduce((acc, d) => acc + d.score, 0);
+      const avg = total / WEALTH_DIMS.length;
+      radarAvgScore.textContent = `${avg.toFixed(1)} / 10`;
+
+      const sorted = [...WEALTH_DIMS].sort((a, b) => b.score - a.score);
+      const top = sorted[0];
+      const low = sorted[sorted.length - 1];
+      if (top.score === low.score) {
+        radarInsight.innerHTML = `五項維度發展均衡（皆為 <strong>${top.score} 分</strong>）`;
+      } else {
+        radarInsight.innerHTML = `優勢項目：<strong>${top.name} (${top.score})</strong> ｜ 建議優先補強：<strong>${low.name} (${low.score})</strong>`;
+      }
+    }
+
+    // Allow clicking directly on the radar SVG area to adjust nearest axis
+    radarSvg.addEventListener("pointerdown", (e) => {
+      const rect = radarSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const svgX = ((e.clientX - rect.left) / rect.width) * 360;
+      const svgY = ((e.clientY - rect.top) / rect.height) * 320;
+      const dx = svgX - RADAR_CX;
+      const dy = svgY - RADAR_CY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > RADAR_R * 1.15) return; // Ignore clicks outside radar polygon area
+
+      let angle = Math.atan2(dy, dx) + Math.PI / 2;
+      if (angle < 0) angle += 2 * Math.PI;
+      const step = (2 * Math.PI) / 5;
+      const idx = Math.round(angle / step) % 5;
+
+      const rawScore = Math.max(1, Math.min(10, (dist / RADAR_R) * 10));
+      const snappedScore = Math.round(rawScore * 2) / 2;
+
+      const dim = WEALTH_DIMS[idx];
+      dim.score = snappedScore;
+      const slider = document.getElementById(`dim-slider-${dim.key}`);
+      if (slider) slider.value = snappedScore;
+      highlightDim(dim.key);
+      renderRadar();
+    });
+
+    initScale();
+    update();
+    initWealthSliders();
+    renderRadar();
+
+    monthlyIncomeEl.addEventListener("input", update);
+    netWorthInputEl.addEventListener("input", update);
+    netWorthUnitEl.addEventListener("change", update);
+  </script>
+</body>
+</html>
