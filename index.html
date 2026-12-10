@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quick Start</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6e8f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Quick Start">
 <style>
 body{margin:0}
 /* layout: 單欄置中，標題下方是一列列的連結 */
@@ -22,18 +27,40 @@ a.item:hover,a.item:focus-visible{border-color:var(--accent);outline:2px solid v
 .item strong{display:block}
 .item small{color:var(--muted);overflow-wrap:anywhere}
 .go{color:var(--accent);white-space:nowrap;font-size:.875rem}
+button{margin-top:24px;width:100%;padding:12px;font:inherit;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:10px;cursor:pointer}
+#help{margin-top:24px;font-size:.875rem}
 </style>
 </head>
 <body>
 <main>
-  <h1>Quick Start</h1>
-  <p>選一個工具開始。</p>
+  <h1>人生的計算機</h1>
+  <p>(或許是)七八年級在乎的事。</p>
   <ul>
     <li><a class="item" href="可負擔房價試算.html">
-      <div><strong>可負擔房貸</strong><small>可負擔房價試算</small></div>
+      <div><strong>買得起房子嗎？</strong><small>可負擔房價試算</small></div>
       <span class="go">前往 →</span>
     </a></li>
   </ul>
+  <button id="install" type="button">加到主畫面</button>
+  <p id="help" role="status" hidden></p>
 </main>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const btn = document.getElementById("install");
+const help = document.getElementById("help");
+let deferred;
+// 已經從主畫面開啟時不顯示按鈕
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden = true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
+addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });
+btn.addEventListener("click", async () => {
+  if (deferred) { const p = deferred; deferred = null; await p.prompt(); return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  help.textContent = ios
+    ? "請用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。"
+    : "請開啟瀏覽器選單，選「加到主畫面」或「安裝應用程式」。若是在 LINE 等 App 內開啟，請先改用 Chrome。";
+  help.hidden = false;
+});
+</script>
 </body>
 </html>
