@@ -1,0 +1,277 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>可負擔房價試算</title>
+<meta name="claude:search" content="房貸試算器。輸入月收入、自備款、貸款成數、利率與年期，即時算出房屋總價、每月還款與房貸占收入比例。支援本息平均攤還與本金平均攤還。又稱房貸計算機、購屋能力試算。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 版面：每個項目一列（左標籤、右控制），分三張卡：條件、還款、坪數。Linear 風格 */
+:root{color-scheme:dark;--bg:#08090a;--panel:#101113;--raise:#18191d;--fg:#f7f8f8;--muted:#8a8f98;--line:#222429;--accent:#5e6ad2;--accent-text:#9aa2f0;--tint:#101113;--good:#4cb782;--warn:#f2c94c;--bad:#eb5757;
+--font:Inter,"Noto Sans TC",system-ui,sans-serif}
+:root[data-mode="light"]{color-scheme:light;--bg:#f7f8f9;--panel:#fff;--raise:#f1f2f4;--fg:#16171a;--muted:#656a73;--line:#e6e7eb;--accent-text:#4a55bd;--tint:#fff;--good:#1e7f52;--warn:#8f6400;--bad:#c43535}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:13px/1.5 var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;display:grid;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 14px;min-width:0}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.label{color:var(--muted)}
+.field{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.unit{color:var(--muted);flex:none;width:34px}
+input[type=number]{flex:1;width:100%;min-width:0;height:32px;padding:0 10px;font:500 15px var(--font);text-align:right;color:var(--fg);background:var(--raise);border:1px solid var(--line);border-radius:6px}
+input::placeholder{color:var(--muted);font-weight:400;font-size:13px}
+button{font:500 12px var(--font);height:30px;padding:0 8px;color:var(--fg);background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.slide{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:10px;align-items:center}
+.slide output{text-align:right;font-weight:600;font-size:14px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:22px;margin:0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;border:0;background:var(--fg);box-shadow:0 0 0 3px rgba(94,106,210,.45)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;border:0;background:var(--fg);box-shadow:0 0 0 3px rgba(94,106,210,.45)}
+.line{position:relative;height:22px}
+.line button,.line button:hover{position:absolute;top:0;transform:translateX(-50%);height:22px;padding:0 4px;border:0;background:transparent;color:var(--muted)}
+.line button:hover{color:var(--fg)}
+.line button[aria-pressed=true]{color:var(--accent-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.key{text-align:right;font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
+.key small,.stats small{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px;letter-spacing:0}
+.sub{grid-column:1/-1;margin:-6px 0 0;text-align:right;font-size:12px;color:var(--muted)}
+.gap{font-weight:600;color:var(--c)}
+.block{padding:10px 0;border-top:1px solid var(--line)}
+.plot{position:relative;margin:38px 0 8px}
+.plot svg{display:block;width:100%;height:76px;overflow:visible;touch-action:pan-y}
+.plot path,.plot line{vector-effect:non-scaling-stroke;fill:none}
+#area{fill:url(#fade);stroke:none}
+#sel{stroke:var(--accent-text);stroke-width:2}
+#alt{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
+#cursor{stroke:var(--fg);stroke-width:1;opacity:.4}
+.pt{position:absolute;transform:translateY(-100%);pointer-events:none;line-height:1.25;text-shadow:0 0 4px var(--tint),0 0 4px var(--tint),0 0 8px var(--tint)}
+.pt span{display:block;font-size:11px;color:var(--muted)}
+.pt b{font-size:19px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.first{left:0}.last{right:0;text-align:right;transform:none}
+#chartNote{margin:0;font-size:11px;color:var(--muted)}
+.stats{display:grid;gap:8px;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats dt{font-size:12px;color:var(--muted)}
+.stats dd{margin:0;font-size:16px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
+.meter{position:relative;height:4px;border-radius:2px;background:var(--line);margin-top:8px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--c)}
+.tick{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.status{color:var(--c);font-size:12px;font-weight:600;margin-right:8px}
+footer{font-size:11px;color:var(--muted)}
+.sub.left{text-align:left;margin:0;padding:0 0 10px}
+.block .sub{text-align:left;margin:6px 0 0}
+.stats .hint{display:block;font-size:11px;line-height:1.4}
+.stats>div{display:flex;flex-direction:column;justify-content:space-between}
+#targetNote{text-align:left}
+.scale{position:relative;height:18px;margin-top:4px;font-size:11px;color:var(--muted)}
+.scale span{position:absolute;transform:translateX(-50%)}
+</style>
+<main>
+<header><h1>可負擔房價試算</h1><button type="button" id="theme"></button></header>
+<section aria-label="貸款條件">
+<div class="row"><label class="label" for="income">月收入</label><div class="field"><input type="number" id="income" min="0" inputmode="decimal" step="0.5" value="15"><span class="unit">萬元</span></div></div>
+<div class="row"><label class="label" for="down">自備款</label><div class="slide"><div><input type="range" id="down" min="1" max="20" step="0.1" value="6"><div class="line" id="downOpts" role="group" aria-label="自備款快速選擇（百萬）"></div></div><output id="downOut"></output></div><p class="sub">單位：百萬元。拖曳滑軌，或點選數字。</p></div>
+<div class="row"><span class="label">貸款成數</span><div class="opts" id="ltvOpts" role="group" aria-label="貸款成數"></div></div>
+<div class="row"><label class="label" for="rate">貸款利率</label><div class="slide"><div><input type="range" id="rate" min="2" max="3.5" step="0.005" value="2.5"><div class="line" id="rateOpts" role="group" aria-label="利率快速選擇（%）"></div></div><output id="rateOut"></output></div></div>
+<div class="row"><span class="label">貸款年數</span><div class="opts" id="yearOpts" role="group" aria-label="貸款年數"></div></div>
+</section>
+<section aria-label="房價">
+<div class="row" aria-live="polite"><span class="label">可負擔房價</span><div class="key" id="price"></div><p class="sub" id="priceNote"></p></div>
+<div class="row"><label class="label" for="target">想買總價</label><div class="field"><input type="number" id="target" min="0" inputmode="decimal" step="10" placeholder="選填"><button type="button" id="clear" aria-label="清除想買總價" hidden>×</button><span class="unit">萬元</span></div></div>
+<p class="sub" id="targetNote" aria-live="polite" style="margin:0;padding-bottom:10px"></p>
+</section>
+<section aria-label="每月還款">
+<div class="row"><span class="label">還款方式</span><div class="opts" id="modeOpts" role="group" aria-label="還款方式"></div></div>
+<p class="sub left" id="modeNote"></p>
+<div class="block">
+  <span class="label" id="payLabel">每月還款金額</span>
+  <div class="plot">
+    <svg id="svg" viewBox="0 0 200 76" preserveAspectRatio="none" role="img">
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e6ad2" stop-opacity=".3"/><stop offset="1" stop-color="#5e6ad2" stop-opacity="0"/></linearGradient></defs>
+      <path id="area"/><path id="alt"/><path id="sel"/><line id="cursor" y1="0" y2="76" visibility="hidden"/>
+    </svg>
+    <div class="pt first" id="ptFirst"><span>第一期</span><b id="pay"></b></div>
+    <div class="pt last" id="ptLast"><span>最後一期</span><b id="payLast"></b></div>
+  </div>
+  <p id="chartNote"></p>
+</div>
+<dl class="stats two">
+  <div><dt>房屋總價</dt><dd id="sPrice"></dd></div>
+  <div><dt>貸款本利和<span class="hint">貸款本金＋總利息</span></dt><dd id="sRepay"></dd></div>
+  <div><dt>總利息</dt><dd id="sInt"></dd></div>
+  <div><dt>購屋總支出<span class="hint">自備款＋本利和，比總價多出總利息</span></dt><dd id="sAll"></dd></div>
+</dl>
+<div class="block" id="ratioRow">
+  <div class="row" style="border:0;padding:0;min-height:0"><span class="label">占月收入</span><div class="key"><span class="status" id="status"></span><span id="ratio"></span></div></div>
+  <div class="meter" aria-hidden="true"><div class="fill" id="fill"></div><i class="tick" style="left:33.33%"></i><i class="tick" style="left:50%"></i></div>
+  <div class="scale" aria-hidden="true"><span style="left:33.33%">1/3</span><span style="left:50%">50%</span></div>
+  <p class="sub">參考分級：1/3 以內較輕鬆，超過 50% 壓力很大。</p>
+</div>
+</section>
+<section aria-label="坪數試算">
+<div class="row"><label class="label" for="unit">地區房價</label><div class="field"><input type="number" id="unit" min="0" inputmode="decimal" step="1" value="80"><span class="unit">萬/坪</span></div></div>
+<div class="row"><span class="label">公設比</span><div class="opts" id="pubOpts" role="group" aria-label="公設比"></div></div>
+<dl class="stats three" aria-live="polite">
+  <div><dt>可購買坪數</dt><dd id="ping"></dd></div>
+  <div><dt>實際使用坪數</dt><dd id="inner"></dd></div>
+  <div><dt>實際每坪價格</dt><dd id="innerUnit"></dd></div>
+</dl>
+<p class="sub left" id="pingNote"></p>
+</section>
+<footer>可負擔房價＝自備款 ÷（1 − 貸款成數）。想買總價的貸款金額＝總價 × 貸款成數。實際使用坪數＝可購買坪數 ×（1 − 公設比）。未計入車位、稅費、仲介費、裝潢與寬限期。實際成數、利率與年期以銀行核貸為準。預設數字僅為範例。</footer>
+</main>
+<script>
+function calc(price, ltv, ratePct, years, mode){
+  const loan = price*ltv;
+  const r = ratePct/100/12, n = years*12;
+  if(mode==='annuity'){
+    const m = loan*r/(1-Math.pow(1+r,-n));
+    return {price,loan,first:m,last:m,interest:m*n-loan};
+  }
+  const p = loan/n;
+  return {price,loan,first:p+loan*r,last:p*(1+r),interest:loan*r*(n+1)/2};
+}
+const $ = id => document.getElementById(id);
+const state = {ltv:0.7, years:30, mode:'annuity', pub:30};
+const floor1 = v => Math.floor(v*10+1e-7)/10;
+const one = v => v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+function area(price, unit, pub){
+  const ping=floor1(price/unit), inner=floor1(ping*(100-pub)/100);
+  return {ping, inner, innerUnit: inner>0 ? floor1(price/inner/1e4) : null};
+}
+function renderArea(price){
+  const unit=parseFloat($('unit').value)*1e4, ok=unit>0;
+  mark('pubOpts',state.pub);
+  const a=ok?area(price,unit,state.pub):null;
+  const big=(v,u)=>v==null?'—':one(v)+'<small>'+u+'</small>';
+  $('ping').innerHTML=big(a&&a.ping,'坪');
+  $('inner').innerHTML=big(a&&a.inner,'坪');
+  $('innerUnit').innerHTML=big(a&&a.innerUnit,'萬元');
+}
+const nt = v => Math.round(v).toLocaleString('en-US');
+const wan = v => (Math.round(v/1000)/10).toLocaleString('en-US');
+function group(id, items, onPick){
+  items.forEach(([v,text])=>{
+    const b = document.createElement('button');
+    b.type='button'; b.textContent=text; b.dataset.v=v;
+    b.onclick=()=>{onPick(v); render();};
+    $(id).appendChild(b);
+  });
+}
+const mark = (id,v)=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed', Math.abs(+b.dataset.v-v)<1e-9 || b.dataset.v===v));
+group('downOpts',[3,6,9,12,15].map(v=>[v,v]),v=>$('down').value=v);
+[...$('downOpts').children].forEach(b=>{
+  const f=(b.dataset.v-1)/19;
+  b.style.left=`calc(${f*100}% + ${8-f*16}px)`;
+  b.setAttribute('aria-label',b.dataset.v+' 百萬');
+});
+group('rateOpts',[2,2.5,3,3.5].map(v=>[v,v.toFixed(1)]),v=>$('rate').value=v);
+[...$('rateOpts').children].forEach(b=>{
+  const f=(b.dataset.v-2)/1.5;
+  b.style.left=`calc(${f*100}% + ${8-f*16}px)`;
+  b.setAttribute('aria-label',b.textContent+'%');
+});
+group('ltvOpts',[[0.6,'6 成'],[0.7,'7 成'],[0.8,'8 成']],v=>state.ltv=v);
+group('yearOpts',[[30,'30 年'],[40,'40 年']],v=>state.years=v);
+group('pubOpts',[5,10,15,20,30].map(v=>[v,v+'%']),v=>state.pub=v);
+group('modeOpts',[['annuity','本利攤還'],['principal','先還本']],v=>state.mode=v);
+let shown;
+const Y = (v,max)=>74-v/max*68;
+function drawChart(x,other){
+  const max=Math.max(x.first,other.first)||1;
+  const path=o=>`M0 ${Y(o.first,max)}L200 ${Y(o.last,max)}`;
+  $('sel').setAttribute('d',path(x));
+  $('alt').setAttribute('d',path(other));
+  $('area').setAttribute('d',path(x)+'L200 76L0 76Z');
+  shown={x,n:state.years*12,other:state.mode==='annuity'?'先還本':'本利攤還'};
+  $('svg').setAttribute('aria-label',`每月還款走勢：第一期 ${nt(x.first)} 元，最後一期 ${nt(x.last)} 元`);
+  [['ptFirst',x.first,0],['ptLast',x.last,76]].forEach(([id,v,y])=>{
+    const el=$(id), py=Y(v,max);
+    el.style.top=(y?py+6:py-4)+'px';
+  });
+  idle();
+}
+function idle(){
+  $('cursor').setAttribute('visibility','hidden');
+  $('chartNote').textContent=`實線：目前方式　虛線：${shown.other}`;
+}
+function probe(e){
+  const box=$('svg').getBoundingClientRect();
+  const f=Math.min(1,Math.max(0,(e.clientX-box.left)/box.width));
+  const k=Math.round(f*(shown.n-1)), {first,last}=shown.x;
+  const c=$('cursor');
+  c.setAttribute('x1',f*200); c.setAttribute('x2',f*200); c.setAttribute('visibility','visible');
+  $('chartNote').textContent=`第 ${k+1} 期（第 ${Math.floor(k/12)+1} 年）：${nt(first+(last-first)*k/(shown.n-1))} 元`;
+}
+['pointermove','pointerdown'].forEach(t=>$('svg').addEventListener(t,probe));
+$('svg').addEventListener('pointerleave',idle);
+function render(){
+  const d=+$('down').value, rate=+$('rate').value, income=parseFloat($('income').value)*1e4;
+  const down=d*1e6, afford=down/(1-state.ltv);
+  const target=parseFloat($('target').value)*1e4, has=target>0;
+  const x=calc(has?target:afford,state.ltv,rate,state.years,state.mode), eq=state.mode==='annuity';
+  $('downOut').textContent=nt(d*100)+' 萬';
+  $('rateOut').textContent=rate.toFixed(3).replace(/0$/,'')+'%';
+  mark('rateOpts',rate); mark('downOpts',d); mark('ltvOpts',state.ltv); mark('yearOpts',state.years); mark('modeOpts',state.mode);
+  $('price').innerHTML=wan(afford)+'<small>萬元</small>';
+  $('priceNote').textContent=`自備款 ${wan(down)} 萬＋貸款 ${wan(afford-down)} 萬`;
+  $('clear').hidden=!$('target').value;
+  const note=$('targetNote');
+  if(has){
+    const need=target-x.loan, diff=Math.round((down-need)/1000)*1000;
+    const [text,c]=diff<0?[`還差 ${wan(-diff)} 萬`,'bad']:diff>0?[`剩 ${wan(diff)} 萬`,'good']:['剛好足夠','good'];
+    note.innerHTML=`需自備 ${wan(need)} 萬、貸款 ${wan(x.loan)} 萬　<span class="gap" style="--c:var(--${c})">${text}</span>`;
+  }
+  else note.textContent='填入後，下方月付金、占比與坪數改用此總價計算；留空則用可負擔房價。';
+  $('modeNote').textContent=eq?'本息平均攤還：每月繳款金額固定。':'本金平均攤還：每月還固定本金，利息隨餘額減少，月付金逐月下降。';
+  $('payLabel').textContent='每月還款金額'+(has?`｜總價 ${wan(target)} 萬`:'');
+  $('pay').textContent=nt(x.first)+' 元';
+  $('payLast').textContent=nt(x.last)+' 元';
+  drawChart(x,calc(x.price,state.ltv,rate,state.years,eq?'principal':'annuity'));
+  const repay=x.loan+x.interest;
+  $('sPrice').textContent=wan(x.price)+' 萬';
+  $('sRepay').textContent=wan(repay)+' 萬';
+  $('sInt').textContent=wan(x.interest)+' 萬';
+  $('sAll').textContent=wan(x.price+x.interest)+' 萬';
+  $('down').style.setProperty('--p',`calc(${(d-1)/19*100}% + ${8-(d-1)/19*16}px)`);
+  const rf=(rate-2)/1.5;
+  $('rate').style.setProperty('--p',`calc(${rf*100}% + ${8-rf*16}px)`);
+  renderArea(x.price);
+  $('pingNote').textContent=`以${has?'想買總價':'可負擔房價'} ${wan(x.price)} 萬計算，坪數捨去至小數點下一位。`;
+  const row=$('ratioRow');
+  if(!(income>0)){
+    $('ratio').textContent='—'; $('status').textContent='請輸入月收入'; $('fill').style.width='0';
+    row.style.setProperty('--c','var(--muted)'); return;
+  }
+  const q=x.first/income;
+  const [t,c]=q<=1/3?['較輕鬆','good']:q<=0.5?['偏緊','warn']:['壓力很大','bad'];
+  $('ratio').textContent=(q*100).toFixed(1)+'%';
+  $('status').textContent=t; row.style.setProperty('--c',`var(--${c})`);
+  $('fill').style.width=Math.min(q*100,100)+'%';
+}
+$('clear').onclick=()=>{$('target').value=''; render(); $('target').focus();};
+['income','down','rate','target','unit'].forEach(id=>$(id).addEventListener('input',render));
+function setMode(m){
+  document.documentElement.dataset.mode=m;
+  $('theme').textContent=m==='light'?'☾ 深色':'☀ 亮色';
+  $('theme').setAttribute('aria-label',m==='light'?'切換為深色底':'切換為亮色底');
+}
+let saved;
+try{saved=localStorage.getItem('mode')}catch(e){}
+setMode(saved==='light'?'light':'dark');
+$('theme').onclick=()=>{
+  const m=document.documentElement.dataset.mode==='light'?'dark':'light';
+  setMode(m);
+  try{localStorage.setItem('mode',m)}catch(e){}
+};
+render();
+</script>
+
+</body></html>
