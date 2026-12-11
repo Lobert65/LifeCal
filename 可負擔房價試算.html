@@ -278,10 +278,10 @@
     html { scroll-padding-bottom: 80px; }
     :root { --buy: #fb923c; --rent: #60a5fa; }
     :root[data-mode="light"] { --buy: #c2410c; --rent: #1d4ed8; }
-    #rentRow { border: 1.5px solid var(--c); }
-    #rentStatus { display: inline-block; margin: 0; padding: 3px 12px; border-radius: 999px; border: 1.5px solid var(--c); font-size: 0.9rem; }
-    #buyPV { color: var(--buy); }
-    #rentPV { color: var(--rent); }
+    #rentRow { background: transparent; padding: 0 0 10px; margin: 0; }
+    #rentStatus { display: block; margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: 0; }
+    #rentRow .sub { text-align: left; margin: 0; }
+    #breakEven { display: none; }
   </style>
 </head>
 <body>
@@ -453,11 +453,8 @@
       <section aria-label="租不如買？">
         <h2>租不如買？<span id="rentBaseNote"></span></h2>
         <div class="result" id="rentRow" aria-live="polite">
-          <div class="row" style="border:0;padding:0;min-height:0">
-            <span class="label">損益兩平月租</span>
-            <div class="key" style="color:var(--fg)" id="breakEven"></div>
-          </div>
-          <p class="sub"><span class="status" id="rentStatus"></span></p>
+          <span class="status" id="rentStatus"></span>
+          <span id="breakEven"></span>
           <p class="sub" id="rentNote"></p>
         </div>
         <div class="row">
@@ -726,8 +723,8 @@
       $('rentStatus').textContent = verdict;
       $('rentRow').style.setProperty('--c', `var(--${color})`);
       $('rentNote').textContent = free
-        ? '依此假設，期末賣房所得已超過購屋支出，不論房租多少，買房都較划算。'
-        : `房租高於此金額，買房較划算；低於此金額，租屋較划算（差距 5% 內視為相當）。`;
+        ? '依此假設，不論房租多少，買房都較划算。'
+        : `損益兩平月租 ${nt(m.breakEven)} 元（首年）`;
 
       const row = $('ratioRow');
       $('ratioDrag').disabled = !hasInc;
