@@ -477,11 +477,19 @@
           <span class="label">資金年報酬<small>自備款另作投資</small></span>
           <div class="opts" id="retOpts" role="group" aria-label="資金年報酬"></div>
         </div>
+        <div class="row">
+          <span class="label">裝潢雜支<small>占房價</small></span>
+          <div class="opts" id="renoOpts" role="group" aria-label="裝潢雜支"></div>
+        </div>
+        <div class="row">
+          <span class="label">房地合一稅<small>期末出售估算</small></span>
+          <div class="opts" id="cgtOpts" role="group" aria-label="房地合一稅"></div>
+        </div>
         <dl class="list">
-          <div><dt>買房淨成本<span class="hint">扣除期末賣房所得，折為現值</span></dt><dd id="buyPV"></dd></div>
+          <div><dt>買房淨成本<span class="hint">含裝潢雜支、稅費與合一稅，扣期末賣房折現</span></dt><dd id="buyPV"></dd></div>
           <div><dt>租屋總成本<span class="hint">同一期間房租，折為現值</span></dt><dd id="rentPV"></dd></div>
         </dl>
-        <details><summary>計算假設</summary><p>假設：房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進費用 2%、賣出費用 5%。未計房地合一稅。漲幅與報酬為假設值，並非預測。</p></details>
+        <details><summary>計算假設</summary><p id="assumpNote">假設：房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進交易費 2%、賣出交易費 5%。計入房地合一稅時，依持有年數套用 45%（2 年內）、35%（逾 2～5 年）、20%（逾 5～10 年）、15%（逾 10 年）估算帳面獲利稅負（未計自住 400 萬免稅額與重購退稅）。未計寬限期。漲幅與報酬為假設值，並非預測。</p></details>
       </section>
     </div>
 
@@ -497,7 +505,7 @@
   <script>
     document.addEventListener("touchstart", () => {}, { passive: true });
     const $ = id => document.getElementById(id);
-    const state = { ltv: 0.7, years: 30, mode: 'annuity', pub: 30, cap: 1 / 3, hold: 30, growth: 1, ret: 2 };
+    const state = { ltv: 0.7, years: 30, mode: 'annuity', pub: 30, cap: 1 / 3, hold: 30, growth: 1, ret: 2, reno: 5, cgt: 1 };
     const BUY_COST = 0.02, SELL_COST = 0.05, HOLD_COST = 0.005, RENT_GROWTH = 0.02;
     let afford = 0;
     const nt = v => Math.round(v).toLocaleString('en-US');
@@ -524,10 +532,19 @@
     // 每貸 1 元的第一期月付
     const payPerLoan = () => calc(1, 1, last.rateNum, state.years, state.mode).first;
 
+    // 房地合一稅率（依持有年數分級）
+    function cgtRate(holdYears) {
+      if (holdYears <= 2) return 0.45;
+      if (holdYears <= 5) return 0.35;
+      if (holdYears <= 10) return 0.20;
+      return 0.15;
+    }
+
     function rentVsBuy(x, rate) {
       const g = state.growth / 100, ret = state.ret / 100, N = state.hold * 12, n = state.years * 12;
       const d = Math.pow(1 + ret, 1 / 12) - 1, r = rate / 100 / 12;
-      let cost = (x.price - x.loan) + x.price * BUY_COST;
+      const renoCost = x.price * (state.reno / 100);
+      let cost = (x.price - x.loan) + x.price * BUY_COST + renoCost;
       let balance = x.loan, unitRent = 0;
       for (let k = 1; k <= N; k++) {
         const df = Math.pow(1 + d, -k);
@@ -540,9 +557,18 @@
         unitRent += Math.pow(1 + RENT_GROWTH, Math.floor((k - 1) / 12)) * df;
       }
       for (let t = 1; t <= state.hold; t++) cost += x.price * HOLD_COST * Math.pow(1 + g, t - 1) / Math.pow(1 + ret, t);
-      const proceeds = x.price * Math.pow(1 + g, state.hold) * (1 - SELL_COST) - Math.max(0, balance);
+
+      const salePrice = x.price * Math.pow(1 + g, state.hold);
+      const sellFee = salePrice * SELL_COST;
+      let tax = 0;
+      if (state.cgt) {
+        // 簡化估算：成交價減買價、買賣必要費用（裝潢採保守不列為可扣抵稅基，避免低估短期稅負）
+        const taxableGain = Math.max(0, salePrice - x.price - (x.price * BUY_COST + sellFee));
+        tax = taxableGain * cgtRate(state.hold);
+      }
+      const proceeds = salePrice - sellFee - tax - Math.max(0, balance);
       cost -= proceeds * Math.pow(1 + d, -N);
-      return { cost, unitRent, breakEven: cost / unitRent };
+      return { cost, unitRent, breakEven: cost / unitRent, tax };
     }
 
     const LIMITS = { downNum: [10, 100000, '萬'], rateNum: [0.1, 10, '%'] };
@@ -581,9 +607,11 @@
     group('pubOpts', [10, 15, 20, 30, 35, 40].map(v => [v, v + '%']), v => state.pub = v);
     group('modeOpts', [['annuity', '本利攤還'], ['principal', '本金攤還']], v => state.mode = v);
     group('capOpts', [[1 / 3, '1/3'], [0.4, '40%'], [0.5, '50%']], v => state.cap = v);
-    group('holdOpts', [10, 20, 30].map(v => [v, v + ' 年']), v => state.hold = v);
+    group('holdOpts', [2, 5, 10, 20, 30].map(v => [v, v + ' 年']), v => state.hold = v);
     group('growthOpts', [-1, 0, 1, 2, 3].map(v => [v, v + '%']), v => state.growth = v);
     group('retOpts', [2, 4, 6].map(v => [v, v + '%']), v => state.ret = v);
+    group('renoOpts', [0, 5, 10, 15].map(v => [v, v + '%']), v => state.reno = v);
+    group('cgtOpts', [[1, '計入'], [0, '不計']], v => state.cgt = v);
 
     let shown;
     function idle() {
@@ -660,6 +688,8 @@
       mark('holdOpts', state.hold);
       mark('growthOpts', state.growth);
       mark('retOpts', state.ret);
+      mark('renoOpts', state.reno);
+      mark('cgtOpts', state.cgt);
 
       $('price').innerHTML = wan(afford) + '<small>萬元</small>';
       const aLoan = loanFor(afford, down);
@@ -710,6 +740,7 @@
       const m = rentVsBuy(x, rate);
       const rent = parseFloat($('rent').value);
       const free = m.breakEven <= 0;
+      const taxPct = (cgtRate(state.hold) * 100).toFixed(0);
       $('rentBaseNote').textContent = `總價 ${wan(x.price)} 萬`;
       $('breakEven').innerHTML = free ? '—' : nt(m.breakEven) + '<small>元/月（首年）</small>';
       $('buyPV').textContent = wan(m.cost) + ' 萬';
@@ -724,7 +755,9 @@
       $('rentRow').style.setProperty('--c', `var(--${color})`);
       $('rentNote').textContent = free
         ? '依此假設，不論房租多少，買房都較划算。'
-        : `損益兩平月租 ${nt(m.breakEven)} 元（首年）`;
+        : state.cgt && m.tax > 0
+          ? `損益兩平月租 ${nt(m.breakEven)} 元（首年；含預估合一稅 ${wan(m.tax)} 萬，稅率 ${taxPct}%）`
+          : `損益兩平月租 ${nt(m.breakEven)} 元（首年）`;
 
       const row = $('ratioRow');
       $('ratioDrag').disabled = !hasInc;
@@ -790,7 +823,7 @@
     }));
 
     // 記住上次輸入（僅存在本機瀏覽器）
-    const KEY = 'house-calc-v1';
+    const KEY = 'house-calc-v2';
     const FIELDS = ['income', 'downNum', 'rateNum', 'target', 'unit', 'park', 'rent'];
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
