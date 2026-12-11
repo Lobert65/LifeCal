@@ -262,6 +262,20 @@
       main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
       header, footer { grid-column: 1 / -1; }
     }
+    h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.98rem; font-weight: 700; padding-bottom: 6px; }
+    h2 span { font-size: 0.76rem; font-weight: 500; color: var(--muted); }
+    .row.wide { grid-template-columns: 80px minmax(0, 1fr); column-gap: 10px; }
+    .sub.warn { color: var(--bad); }
+    .result { background: var(--raise); border-radius: 12px; padding: 10px 12px; margin-bottom: 4px; }
+    details { font-size: 0.76rem; color: var(--muted); }
+    summary { cursor: pointer; padding: 8px 0; }
+    #reset { justify-self: center; grid-column: 1 / -1; color: var(--muted); }
+    .bar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: 8px; text-align: center; background: var(--card); border-top: 1px solid var(--line-strong); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .bar span { display: block; font-size: 0.7rem; color: var(--muted); }
+    .bar b { font-size: 1rem; white-space: nowrap; }
+    #barRatio { color: var(--c); }
+    body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    html { scroll-padding-bottom: 80px; }
   </style>
 </head>
 <body>
@@ -277,6 +291,7 @@
 
     <div class="col">
       <section aria-label="貸款條件">
+        <h2>貸款條件</h2>
         <div class="row">
           <label class="label" for="income">月收入<small>萬元</small></label>
           <div class="field">
@@ -286,26 +301,35 @@
           </div>
         </div>
         <div class="row wide">
-          <label class="label" for="down">自備款</label>
-          <output id="downOut"></output>
+          <label class="label" for="downNum">自備款<small>萬元</small></label>
+          <div class="field">
+            <button type="button" class="step" data-for="downNum" data-d="-10" aria-label="自備款減 10 萬">‹</button>
+            <input type="number" id="downNum" inputmode="decimal" step="any" value="600" />
+            <button type="button" class="step" data-for="downNum" data-d="10" aria-label="自備款加 10 萬">›</button>
+          </div>
           <div class="track">
-            <input type="range" id="down" min="1" max="20" step="0.1" value="6" />
+            <input type="range" id="down" min="1" max="20" step="0.1" value="6" aria-label="拖曳調整自備款" />
             <div class="line" id="downOpts" role="group" aria-label="自備款快速選擇（百萬）"></div>
           </div>
-          <p class="sub">單位：百萬元。拖曳圓點，或點選數字。</p>
+          <p class="sub warn" id="downNumWarn" hidden></p>
         </div>
         <div class="row">
           <span class="label">貸款成數<small>上限</small></span>
           <div class="opts" id="ltvOpts" role="group" aria-label="貸款成數"></div>
         </div>
         <div class="row wide">
-          <label class="label" for="rate">貸款利率</label>
-          <output id="rateOut"></output>
+          <label class="label" for="rateNum">貸款利率<small>年利率 %</small></label>
+          <div class="field">
+            <button type="button" class="step" data-for="rateNum" data-d="-0.05" aria-label="利率減 0.05 %">‹</button>
+            <input type="number" id="rateNum" inputmode="decimal" step="any" value="2.5" />
+            <button type="button" class="step" data-for="rateNum" data-d="0.05" aria-label="利率加 0.05 %">›</button>
+          </div>
           <div class="track">
-            <input type="range" id="rate" min="2" max="3.5" step="0.1" value="2.5" />
+            <input type="range" id="rate" min="1.5" max="3.5" step="0.005" value="2.5" aria-label="拖曳調整利率" />
             <div class="line" id="rateOpts" role="group" aria-label="利率快速選擇（%）"></div>
           </div>
-          <p class="sub">單位：年利率 %。拖曳圓點，或點選數字。</p>
+          <p class="sub warn" id="rateNumWarn" hidden></p>
+          <p class="sub">1.775% 為新青安前 3 年利率（有資格與額度限制）；本頁以全期同一利率計算，會低估後續月付。</p>
         </div>
         <div class="row">
           <span class="label">貸款年數</span>
@@ -314,6 +338,7 @@
       </section>
 
       <section aria-label="房價">
+        <h2>買得起多少</h2>
         <div class="row">
           <span class="label">月付上限<small>占月收入</small></span>
           <div class="opts" id="capOpts" role="group" aria-label="月付占收入上限"></div>
@@ -335,49 +360,40 @@
         <button type="button" id="clear" hidden>清除想買總價</button>
       </section>
 
-      <section aria-label="租不如買？">
-        <div class="row" style="border:0;padding:0 0 8px;min-height:0;grid-template-columns:1fr auto">
-          <span class="label" style="color:var(--fg);font-weight:600">租不如買？</span>
-          <span class="sub" id="rentBaseNote" style="margin:0;grid-column:auto"></span>
-        </div>
+      <section aria-label="坪數試算">
+        <h2>能買幾坪</h2>
         <div class="row">
-          <label class="label" for="rent">每月房租<small>元</small></label>
+          <label class="label" for="unit">地區房價<small>萬/坪・不含車位</small></label>
           <div class="field">
-            <button type="button" class="step" data-for="rent" data-d="-1000" aria-label="每月房租減 1000 元">‹</button>
-            <input type="number" id="rent" min="0" inputmode="numeric" step="any" value="25000" />
-            <button type="button" class="step" data-for="rent" data-d="1000" aria-label="每月房租加 1000 元">›</button>
+            <button type="button" class="step" data-for="unit" data-d="-0.5" aria-label="地區房價減 0.5 萬">‹</button>
+            <input type="number" id="unit" min="0" inputmode="decimal" step="any" value="80" />
+            <button type="button" class="step" data-for="unit" data-d="0.5" aria-label="地區房價加 0.5 萬">›</button>
           </div>
         </div>
         <div class="row">
-          <span class="label">持有年數</span>
-          <div class="opts" id="holdOpts" role="group" aria-label="持有年數"></div>
-        </div>
-        <div class="row">
-          <span class="label">房價年漲幅</span>
-          <div class="opts" id="growthOpts" role="group" aria-label="房價年漲幅"></div>
-        </div>
-        <div class="row">
-          <span class="label">資金年報酬<small>自備款另作投資</small></span>
-          <div class="opts" id="retOpts" role="group" aria-label="資金年報酬"></div>
-        </div>
-        <div class="block" id="rentRow" aria-live="polite">
-          <div class="row" style="border:0;padding:0;min-height:0">
-            <span class="label">損益兩平月租</span>
-            <div class="key" style="color:var(--fg)" id="breakEven"></div>
+          <label class="label" for="park">車位總價<small>萬元</small></label>
+          <div class="field">
+            <button type="button" class="step" data-for="park" data-d="-10" aria-label="車位總價減 10 萬">‹</button>
+            <input type="number" id="park" min="0" inputmode="decimal" step="any" placeholder="無車位免填" />
+            <button type="button" class="step" data-for="park" data-d="10" aria-label="車位總價加 10 萬">›</button>
           </div>
-          <p class="sub"><span class="status" id="rentStatus"></span></p>
-          <p class="sub" id="rentNote"></p>
         </div>
-        <dl class="list">
-          <div><dt>買房淨成本<span class="hint">扣除期末賣房所得，折為現值</span></dt><dd id="buyPV"></dd></div>
-          <div><dt>租屋總成本<span class="hint">同一期間房租，折為現值</span></dt><dd id="rentPV"></dd></div>
+        <div class="row">
+          <span class="label">公設比<small>不含車位</small></span>
+          <div class="opts" id="pubOpts" role="group" aria-label="公設比"></div>
+        </div>
+        <dl class="stats" aria-live="polite">
+          <div><dt>可購買坪數</dt><dd id="ping"></dd></div>
+          <div><dt>實際使用坪數</dt><dd id="inner"></dd></div>
+          <div><dt>實際每坪價格</dt><dd id="innerUnit"></dd></div>
         </dl>
-        <p class="sub left">假設：房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進費用 2%、賣出費用 5%。未計房地合一稅。漲幅與報酬為假設值，並非預測。</p>
+        <p class="sub left" id="pingNote"></p>
       </section>
     </div>
 
     <div class="col">
       <section aria-label="每月還款">
+        <h2>每月還款</h2>
         <div class="row">
           <span class="label">還款方式</span>
           <div class="opts" id="modeOpts" role="group" aria-label="還款方式"></div>
@@ -428,38 +444,52 @@
         </div>
       </section>
 
-      <section aria-label="坪數試算">
+      <section aria-label="租不如買？">
+        <h2>租不如買？<span id="rentBaseNote"></span></h2>
+        <div class="result" id="rentRow" aria-live="polite">
+          <div class="row" style="border:0;padding:0;min-height:0">
+            <span class="label">損益兩平月租</span>
+            <div class="key" style="color:var(--fg)" id="breakEven"></div>
+          </div>
+          <p class="sub"><span class="status" id="rentStatus"></span></p>
+          <p class="sub" id="rentNote"></p>
+        </div>
         <div class="row">
-          <label class="label" for="unit">地區房價<small>萬/坪・不含車位</small></label>
+          <label class="label" for="rent">每月房租<small>元</small></label>
           <div class="field">
-            <button type="button" class="step" data-for="unit" data-d="-0.5" aria-label="地區房價減 0.5 萬">‹</button>
-            <input type="number" id="unit" min="0" inputmode="decimal" step="any" value="80" />
-            <button type="button" class="step" data-for="unit" data-d="0.5" aria-label="地區房價加 0.5 萬">›</button>
+            <button type="button" class="step" data-for="rent" data-d="-1000" aria-label="每月房租減 1000 元">‹</button>
+            <input type="number" id="rent" min="0" inputmode="numeric" step="any" value="25000" />
+            <button type="button" class="step" data-for="rent" data-d="1000" aria-label="每月房租加 1000 元">›</button>
           </div>
         </div>
         <div class="row">
-          <label class="label" for="park">車位總價<small>萬元</small></label>
-          <div class="field">
-            <button type="button" class="step" data-for="park" data-d="-10" aria-label="車位總價減 10 萬">‹</button>
-            <input type="number" id="park" min="0" inputmode="decimal" step="any" placeholder="無車位免填" />
-            <button type="button" class="step" data-for="park" data-d="10" aria-label="車位總價加 10 萬">›</button>
-          </div>
+          <span class="label">持有年數</span>
+          <div class="opts" id="holdOpts" role="group" aria-label="持有年數"></div>
         </div>
         <div class="row">
-          <span class="label">公設比<small>不含車位</small></span>
-          <div class="opts" id="pubOpts" role="group" aria-label="公設比"></div>
+          <span class="label">房價年漲幅</span>
+          <div class="opts" id="growthOpts" role="group" aria-label="房價年漲幅"></div>
         </div>
-        <dl class="stats" aria-live="polite">
-          <div><dt>可購買坪數</dt><dd id="ping"></dd></div>
-          <div><dt>實際使用坪數</dt><dd id="inner"></dd></div>
-          <div><dt>實際每坪價格</dt><dd id="innerUnit"></dd></div>
+        <div class="row">
+          <span class="label">資金年報酬<small>自備款另作投資</small></span>
+          <div class="opts" id="retOpts" role="group" aria-label="資金年報酬"></div>
+        </div>
+        <dl class="list">
+          <div><dt>買房淨成本<span class="hint">扣除期末賣房所得，折為現值</span></dt><dd id="buyPV"></dd></div>
+          <div><dt>租屋總成本<span class="hint">同一期間房租，折為現值</span></dt><dd id="rentPV"></dd></div>
         </dl>
-        <p class="sub left" id="pingNote"></p>
+        <details><summary>計算假設</summary><p>假設：房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進費用 2%、賣出費用 5%。未計房地合一稅。漲幅與報酬為假設值，並非預測。</p></details>
       </section>
     </div>
 
     <footer>可負擔房價取「自備款上限」與「月收入上限」兩者較低者。自備款上限＝自備款 ÷（1 − 貸款成數上限）；月收入上限＝自備款＋月付上限可貸金額（本金攤還以第一期計）。貸款金額＝總價 − 自備款，且不超過總價 × 成數上限。實際使用坪數＝權狀坪數（不含車位）×（1 − 公設比）。可負擔房價未預留仲介費、稅費與裝潢；未計寬限期。實際成數、利率與年期以銀行核貸為準。預設數字僅為範例。</footer>
+    <button type="button" id="reset">恢復預設值</button>
   </main>
+  <nav class="bar" aria-label="目前結果">
+    <div><span id="barLabel">可負擔房價</span><b id="barPrice"></b></div>
+    <div><span>首期月付</span><b id="barPay"></b></div>
+    <div id="barRatioBox"><span>占月收入</span><b id="barRatio"></b></div>
+  </nav>
 
   <script>
     document.addEventListener("touchstart", () => {}, { passive: true });
@@ -489,7 +519,7 @@
     // loanFor 的反函數：給定貸款金額，回推總價
     const priceFor = (loan, down) => Math.max(down + loan, loan / state.ltv);
     // 每貸 1 元的第一期月付
-    const payPerLoan = () => calc(1, 1, +$('rate').value, state.years, state.mode).first;
+    const payPerLoan = () => calc(1, 1, last.rateNum, state.years, state.mode).first;
 
     function rentVsBuy(x, rate) {
       const g = state.growth / 100, ret = state.ret / 100, N = state.hold * 12, n = state.years * 12;
@@ -512,6 +542,19 @@
       return { cost, unitRent, breakEven: cost / unitRent };
     }
 
+    const LIMITS = { downNum: [10, 100000, '萬'], rateNum: [0.1, 10, '%'] };
+    const last = { downNum: 600, rateNum: 2.5 };
+    function setNum(id, v) { $(id).value = v; last[id] = v; }
+    // 輸入超出範圍時沿用上一個有效值，並明確告知
+    function readNum(id) {
+      const v = parseFloat($(id).value), [lo, hi, u] = LIMITS[id];
+      const ok = v >= lo && v <= hi;
+      if (ok) last[id] = v;
+      $(id + 'Warn').hidden = ok;
+      if (!ok) $(id + 'Warn').textContent = `請輸入 ${lo}～${hi}${u}，目前仍以 ${last[id]}${u} 計算。`;
+      return last[id];
+    }
+
     function group(id, items, onPick, ticks) {
       items.forEach(([v, text]) => {
         const b = document.createElement('button');
@@ -528,12 +571,12 @@
       });
     }
 
-    group('downOpts', [3, 6, 9, 12, 15].map(v => [v, v]), v => $('down').value = v, [1, 20, ' 百萬']);
-    group('rateOpts', [2, 2.5, 3, 3.5].map(v => [v, v.toFixed(1)]), v => $('rate').value = v, [2, 3.5, '%']);
+    group('downOpts', [3, 6, 9, 12, 15].map(v => [v, v * 100]), v => setNum('downNum', v * 100), [1, 20, ' 萬']);
+    group('rateOpts', [[1.775, '1.775'], [2.3, '2.3'], [2.5, '2.5'], [3, '3.0'], [3.5, '3.5']], v => setNum('rateNum', v), [1.5, 3.5, '%']);
     group('ltvOpts', [[0.6, '6 成'], [0.7, '7 成'], [0.8, '8 成']], v => state.ltv = v);
-    group('yearOpts', [[30, '30 年'], [40, '40 年']], v => state.years = v);
+    group('yearOpts', [[20, '20 年'], [30, '30 年'], [40, '40 年']], v => state.years = v);
     group('pubOpts', [10, 15, 20, 30, 35, 40].map(v => [v, v + '%']), v => state.pub = v);
-    group('modeOpts', [['annuity', '本利攤還'], ['principal', '先還本']], v => state.mode = v);
+    group('modeOpts', [['annuity', '本利攤還'], ['principal', '本金攤還']], v => state.mode = v);
     group('capOpts', [[1 / 3, '1/3'], [0.4, '40%'], [0.5, '50%']], v => state.cap = v);
     group('holdOpts', [10, 20, 30].map(v => [v, v + ' 年']), v => state.hold = v);
     group('growthOpts', [-1, 0, 1, 2, 3].map(v => [v, v + '%']), v => state.growth = v);
@@ -551,7 +594,7 @@
       $('sel').setAttribute('d', path(x));
       $('alt').setAttribute('d', path(other));
       $('area').setAttribute('d', path(x) + 'L200 76L0 76Z');
-      shown = { x, n: state.years * 12, other: state.mode === 'annuity' ? '先還本' : '本利攤還' };
+      shown = { x, n: state.years * 12, other: state.mode === 'annuity' ? '本金攤還' : '本利攤還' };
       $('svg').setAttribute('aria-label', `每月還款走勢：第一期 ${nt(x.first)} 元，最後一期 ${nt(x.last)} 元`);
       $('ptFirst').style.top = (Y(x.first, max) - 4) + 'px';
       $('ptLast').style.top = (Y(x.last, max) + 6) + 'px';
@@ -574,10 +617,22 @@
     $('svg').addEventListener('pointerleave', idle);
 
     function render() {
-      const d = +$('down').value;
-      const rate = +$('rate').value;
+      update();
+      $('barLabel').textContent = parseFloat($('target').value) > 0 ? '想買總價' : '可負擔房價';
+      $('barPrice').textContent = $('sPrice').textContent;
+      $('barPay').textContent = $('pay').textContent;
+      $('barRatio').textContent = $('ratio').textContent;
+      $('barRatioBox').style.setProperty('--c', $('ratioRow').style.getPropertyValue('--c'));
+      save();
+    }
+
+    function update() {
+      const d = readNum('downNum') / 100;
+      const rate = readNum('rateNum');
+      $('down').value = d;
+      $('rate').value = rate;
       const income = parseFloat($('income').value) * 1e4;
-      const down = d * 1e6;
+      const down = last.downNum * 1e4;
       const hasInc = income > 0;
       const byDown = down / (1 - state.ltv);
       const byIncome = hasInc ? down + income * state.cap / payPerLoan() : Infinity;
@@ -587,11 +642,9 @@
       const eq = state.mode === 'annuity';
       const price = has ? target : afford;
       const x = calc(price, loanFor(price, down), rate, state.years, state.mode);
-      const f1 = (d - 1) / 19;
-      const f2 = (rate - 2) / 1.5;
+      const f1 = Math.min(1, Math.max(0, (d - 1) / 19));
+      const f2 = Math.min(1, Math.max(0, (rate - 1.5) / 2));
 
-      $('downOut').textContent = nt(d * 100) + ' 萬';
-      $('rateOut').textContent = rate.toFixed(1) + '%';
       $('down').style.setProperty('--p', `calc(${f1 * 100}% + ${10 - f1 * 20}px)`);
       $('rate').style.setProperty('--p', `calc(${f2 * 100}% + ${10 - f2 * 20}px)`);
       mark('rateOpts', rate);
@@ -696,7 +749,7 @@
       const income = parseFloat($('income').value) * 1e4;
       if (!(income > 0)) return;
       const loan = +$('ratioDrag').value / 100 * income / payPerLoan();
-      const price = priceFor(loan, +$('down').value * 1e6);
+      const price = priceFor(loan, last.downNum * 1e4);
       $('target').value = Math.round(price / 1000) / 10;
       render();
     });
@@ -707,7 +760,8 @@
         let v = parseFloat($(id).value);
         if (!(v >= 0)) v = id === 'target' ? Math.floor(afford / 1000) / 10 : 0;
         const next = Math.max(0, Math.round((v + +b.dataset.d) * 1000) / 1000);
-        $(id).value = id === 'target' && !next ? '' : next;
+        const [lo, hi] = LIMITS[id] || [0, Infinity];
+        $(id).value = id === 'target' && !next ? '' : Math.min(hi, Math.max(lo, next));
         render();
       };
       let wait, repeat;
@@ -720,7 +774,37 @@
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop));
     });
 
-    ['income', 'down', 'rate', 'target', 'unit', 'park', 'rent'].forEach(id => $(id).addEventListener('input', render));
+    ['income', 'downNum', 'rateNum', 'target', 'unit', 'park', 'rent'].forEach(id => $(id).addEventListener('input', render));
+    ['down', 'rate'].forEach(id => $(id).addEventListener('input', () => {
+      setNum(id + 'Num', id === 'down' ? Math.round(+$(id).value * 100) : +(+$(id).value).toFixed(3));
+      render();
+    }));
+    Object.keys(LIMITS).forEach(id => $(id).addEventListener('change', () => { $(id).value = last[id]; render(); }));
+    document.querySelectorAll('input[type="number"]').forEach(el => el.addEventListener('focus', () => el.select()));
+    // 鍵盤操作加減鈕
+    document.querySelectorAll('.step').forEach(b => b.addEventListener('click', e => {
+      if (e.detail === 0) { b.dispatchEvent(new PointerEvent('pointerdown')); b.dispatchEvent(new PointerEvent('pointerup')); }
+    }));
+
+    // 記住上次輸入（僅存在本機瀏覽器）
+    const KEY = 'house-calc-v1';
+    const FIELDS = ['income', 'downNum', 'rateNum', 'target', 'unit', 'park', 'rent'];
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved) {
+        FIELDS.forEach(id => { if (typeof saved.f[id] === 'string') $(id).value = saved.f[id]; });
+        Object.keys(state).forEach(k => { if (typeof saved.s[k] === typeof state[k]) state[k] = saved.s[k]; });
+      }
+    } catch (e) {}
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ s: state, f: Object.fromEntries(FIELDS.map(id => [id, $(id).value])) })); } catch (e) {}
+    }
+    $('reset').onclick = () => {
+      if (!confirm('要清除目前輸入，恢復預設值嗎？')) return;
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      FIELDS.forEach(id => $(id).value = $(id).defaultValue);
+      location.reload();
+    };
     render();
   </script>
 </body>
