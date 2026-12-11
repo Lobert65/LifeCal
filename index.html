@@ -1,26 +1,49 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
   <script src="theme.js"></script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>人生計算器</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#0b6e8f">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-title" content="人生計算器">
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b6e8f" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="人生計算器" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: dark;
       --bg: #08090a;
       --card: #101113;
       --raise: #18191d;
-      --fg: #f7f8f8;
+      --hover: #1f2228;
+      --fg: #eef0f2;
+      --fg-body: #cbd5e1;
       --muted: #8a8f98;
       --line: #222429;
+      --line-strong: #32363f;
       --accent: #2dd4bf;
-      --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --accent-solid: #0f766e;
+      --accent-mid: #0d9488;
+      --accent-tint: rgba(20, 184, 166, 0.1);
+      --accent-tint-border: rgba(20, 184, 166, 0.35);
+      --accent-glow: rgba(20, 184, 166, 0.28);
+      --score-jump: #f59e0b;
+      --track-rest: #2a2d34;
+      --good: #4cb782;
+      --warn: #f2c94c;
+      --bad: #eb5757;
+      --bad-glow: rgba(235, 87, 87, 0.25);
+      --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);
+      --radar-bg: #15171c;
+      --radar-stroke: #2e323b;
+      --radar-fill: rgba(45, 212, 191, 0.2);
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     :root[data-mode="light"] {
@@ -28,21 +51,102 @@
       --bg: #f4f6f9;
       --card: #ffffff;
       --raise: #f8fafc;
+      --hover: #f1f5f9;
       --fg: #0f172a;
+      --fg-body: #334155;
       --muted: #64748b;
       --line: #e2e8f0;
+      --line-strong: #cbd5e1;
       --accent: #0f766e;
+      --accent-solid: #0f766e;
+      --accent-mid: #14b8a6;
+      --accent-tint: #f0fdfa;
+      --accent-tint-border: #99f6e4;
+      --accent-glow: rgba(15, 118, 110, 0.22);
+      --score-jump: #d97706;
+      --track-rest: #cbd5e1;
+      --good: #1e7f52;
+      --warn: #8f6400;
+      --bad: #c43535;
+      --bad-glow: rgba(220, 38, 38, 0.2);
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --radar-bg: #f8fafc;
+      --radar-stroke: #cbd5e1;
+      --radar-fill: rgba(15, 118, 110, 0.18);
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
     }
 
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-synthesis: none;
+      scroll-padding-top: env(safe-area-inset-top, 0px);
     }
 
     body {
       margin: 0;
       background: var(--bg);
       color: var(--fg);
-      font: 16px/1.6 var(--font);
+      font: 14px/1.55 var(--font);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      min-height: 100vh;
+    }
+
+    .interactive-card {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    @media (hover: hover) {
+      .interactive-card:hover {
+        border-color: var(--accent-solid);
+        background: var(--hover);
+        transform: translateY(-1.5px);
+        box-shadow: 0 10px 22px -6px var(--accent-glow);
+      }
+    }
+    .interactive-card:active {
+      transform: scale(0.98);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-tier {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    @media (hover: hover) {
+      .interactive-tier:hover {
+        background: var(--hover);
+        border-color: var(--line-strong);
+        transform: translateX(2px);
+      }
+    }
+    .interactive-tier:active {
+      transform: scale(0.975);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-btn {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .interactive-btn:active {
+      transform: scale(0.97);
+    }
+
+    body {
+      font-size: 16px;
+      line-height: 1.6;
       padding-left: max(16px, env(safe-area-inset-left, 0px));
       padding-right: max(16px, env(safe-area-inset-right, 0px));
       padding-block: 40px 56px;
@@ -69,7 +173,7 @@
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--muted);
-      font: 600 0.78rem var(--font);
+      font: 500 0.78rem var(--font);
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -85,7 +189,9 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 2rem;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       margin: 0 0 4px;
       text-wrap: balance;
       user-select: none;
@@ -104,6 +210,7 @@
     p {
       margin: 0;
       color: var(--muted);
+      font-size: 0.95rem;
     }
 
     ul {
@@ -121,28 +228,34 @@
       gap: 12px;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
       padding: 16px 18px;
       color: inherit;
       text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
-    a.item:hover,
     a.item:focus-visible {
-      border-color: var(--accent);
+      border-color: var(--accent-solid);
+      background: var(--hover);
       outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
 
-    .item div {
-      min-width: 0;
-    }
+    .item div { min-width: 0; }
 
     .item strong {
       display: block;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--fg);
     }
 
     .item small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.85rem;
       color: var(--muted);
       overflow-wrap: anywhere;
     }
@@ -150,7 +263,14 @@
     .go {
       color: var(--accent);
       white-space: nowrap;
-      font-size: .875rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: transform 0.14s ease;
+    }
+
+    .item:hover .go,
+    .item:active .go {
+      transform: translateX(3px);
     }
 
     #install,
@@ -158,34 +278,34 @@
       margin-top: 24px;
       width: 100%;
       padding: 12px;
-      font: inherit;
+      font: 500 0.95rem var(--font);
       color: var(--accent);
       background: transparent;
-      border: 1px solid var(--accent);
+      border: 1px solid var(--accent-solid);
       border-radius: 10px;
       cursor: pointer;
     }
 
     #help {
       margin-top: 24px;
-      font-size: .875rem;
+      font-size: 0.875rem;
     }
 
     dialog {
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--card);
       color: var(--fg);
+      box-shadow: var(--shadow);
       padding: 20px;
       width: min(320px, calc(100vw - 32px));
     }
 
-    dialog::backdrop {
-      background: rgba(0, 0, 0, .45);
-    }
+    dialog::backdrop { background: rgba(0, 0, 0, .48); }
 
     dialog h2 {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
+      font-weight: 600;
       margin: 0 0 12px;
     }
 
@@ -201,8 +321,8 @@
 
     .dlg-err {
       margin-top: 8px;
-      font-size: .875rem;
-      color: #e05252;
+      font-size: 0.85rem;
+      color: var(--bad);
       min-height: 1.4em;
     }
 
@@ -212,10 +332,7 @@
       margin-top: 12px;
     }
 
-    .dlg-actions button {
-      margin-top: 0;
-    }
-
+    .dlg-actions button { margin-top: 0; }
     .dlg-actions .cancel {
       border-color: var(--line);
       color: var(--muted);
@@ -226,7 +343,7 @@
   <main>
     <div class="top-bar">
       <div>
-        <h1><img src="icon-512.png" alt="" width="40" height="40">人生計算器</h1>
+        <h1><img src="icon-512.png" alt="" width="40" height="40" />人生計算器</h1>
         <p>(或許是)七八年級在乎的事。</p>
       </div>
       <button type="button" id="theme" class="theme-btn"></button>
@@ -234,27 +351,27 @@
 
     <ul>
       <li>
-        <a class="item" href="財富階梯.html">
+        <a class="item interactive-card" href="財富階梯.html">
           <div><strong>我的錢夠嗎？</strong><small>視覺化財富階梯</small></div>
           <span class="go">前往 →</span>
         </a>
       </li>
       <li>
-        <a class="item" href="可負擔房價試算.html">
+        <a class="item interactive-card" href="可負擔房價試算.html">
           <div><strong>買得起房子嗎？</strong><small>可負擔房價試算</small></div>
           <span class="go">前往 →</span>
         </a>
       </li>
     </ul>
 
-    <button id="install" type="button">加到主畫面</button>
+    <button id="install" class="interactive-btn" type="button">加到主畫面</button>
     <p id="help" role="status" hidden></p>
   </main>
 
   <dialog id="adminDialog" aria-labelledby="adminTitle">
     <form id="adminForm">
       <h2 id="adminTitle">輸入後台密碼</h2>
-      <input id="adminPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼">
+      <input id="adminPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼" />
       <p id="adminErr" class="dlg-err" role="status"></p>
       <div class="dlg-actions">
         <button id="adminCancel" class="cancel" type="button">取消</button>
@@ -264,11 +381,11 @@
   </dialog>
 
   <script>
+    document.addEventListener("touchstart", () => {}, { passive: true });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
     const btn = document.getElementById("install");
     const help = document.getElementById("help");
     let deferred;
-    // 已經從主畫面開啟時不顯示按鈕
     if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden = true;
     addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
     addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });
@@ -281,7 +398,6 @@
       help.hidden = false;
     });
 
-    // 長按標題開啟後台密碼輸入框
     const titleEl = document.querySelector("main h1");
     const adminDialog = document.getElementById("adminDialog");
     const adminForm = document.getElementById("adminForm");
