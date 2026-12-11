@@ -211,6 +211,7 @@
       .radar-section { padding: 16px; }
     }
 
+    .assume { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; grid-column: 1 / -1; }
     label { display: block; font-size: 0.86rem; font-weight: 500; margin-bottom: 6px; color: var(--fg); }
     .input-row { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--raise); }
     .input-row:focus-within { border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
@@ -340,9 +341,9 @@
         <div class="section-title">財務現況輸入</div>
         <div class="input-grid">
           <div class="input-group">
-            <label for="monthlyIncome">月收入</label>
+            <label for="monthlyIncome">月收入（含獎金，年收入 ÷ 12）</label>
             <div class="input-row">
-              <input id="monthlyIncome" type="number" min="0" step="0.5" value="8" placeholder="請輸入月收入" />
+              <input id="monthlyIncome" type="number" min="0" step="0.5" value="5" placeholder="請輸入月收入" />
               <span class="input-unit-badge">萬 / 月</span>
             </div>
             <div class="helper-text">
@@ -351,9 +352,9 @@
           </div>
 
           <div class="input-group">
-            <label for="netWorthInput">淨資產</label>
+            <label for="netWorthInput">個人淨資產（資產 − 負債）</label>
             <div class="input-row">
-              <input id="netWorthInput" type="number" step="any" value="500" placeholder="請輸入淨資產" />
+              <input id="netWorthInput" type="number" step="any" value="360" placeholder="請輸入淨資產" />
               <select id="netWorthUnit" aria-label="淨資產單位">
                 <option value="10000" selected>萬</option>
                 <option value="100000000">億</option>
@@ -361,14 +362,26 @@
               </select>
             </div>
           </div>
+
+          <div class="assume">
+            <div class="input-group">
+              <label for="saveRate">儲蓄率</label>
+              <div class="input-row"><input id="saveRate" type="number" min="0" max="100" step="1" value="24" inputmode="decimal" /><span class="input-unit-badge">%</span></div>
+            </div>
+            <div class="input-group">
+              <label for="returnRate">年報酬率</label>
+              <div class="input-row"><input id="returnRate" type="number" min="0" max="12" step="0.5" value="4" inputmode="decimal" /><span class="input-unit-badge">%</span></div>
+            </div>
+          </div>
         </div>
+        <p class="helper-text">預設值參考：全時受僱年薪中位數 60.2 萬（2025）、成人財富中位數估計約 360 萬（UBS，2025）、家庭儲蓄率 23.96%（2025）。年報酬率為規劃假設。</p>
       </section>
 
       <section class="card rule-card">
         <div class="section-title">「0.01%法則」每日花費額度</div>
         <div class="rule-value" id="dailySafeSpend">NT$ 500 / 天</div>
         <p class="rule-desc">
-          計算淨資產的 <strong>0.01%</strong>（約等於年化 3.65% 保守報酬），代表每天可以<strong>不侵蝕本金</strong>的花費額度。
+          淨資產的 <strong>0.01%</strong>（年化約 3.65%）。僅供日常消費參考：未扣通膨與稅負，自住房產等無法產生現金流的資產不宜計入。
         </p>
         <div class="rule-metrics">
           <div class="metric-item">
@@ -425,7 +438,7 @@
               <span class="growth-goal-val" id="annualGrowthGoal">+ 50 萬 / 年</span>
             </div>
             <div class="growth-goal-row" style="font-size:0.8rem">
-              <span class="growth-goal-label">平均每月需存</span>
+              <span class="growth-goal-label" id="monthlySaveLabel">扣除投資報酬後，每月需存</span>
               <span class="growth-monthly-val" id="monthlyGrowthSave">NT$ 41,667 / 月</span>
             </div>
           </div>
@@ -467,11 +480,11 @@
       { lv: 6, minThreshold: 3000000000, nextThreshold: null, nextLabel: null, title: "富豪", subtitle: "影響力自由", zoneBottom: 84.7, zoneTop: 98.5, notes: ["不應再在意物質層面的滿足。", "守護財富。小心非財務風險 (訴訟、離婚) 和不明智的決策。"] }
     ];
     const WEALTH_DIMS = [
-      { key: "financial", name: "金錢", def: "購買力、安全底氣與選擇自由度", metrics: "淨資產減負債 ／ 被動收入覆蓋開銷比 ／ 停工後自由跑道月數", type: "slider", score: 6 },
+      { key: "financial", name: "金錢", def: "購買力、安全底氣與選擇自由度", metrics: "淨資產（資產減負債） ／ 被動收入覆蓋開銷比 ／ 停工後自由跑道月數", type: "slider", score: 4 },
       { key: "social", name: "社交", def: "深度人際連結與支持網絡", type: "params", params: [{ id: "socialDeepHours", label: "每週深度互動", unit: "小時", min: 0, max: 15, step: 0.5, value: 6 }], calcScore: v => Math.round((1 + 9 * Math.pow(Math.min(Math.max(0, v.socialDeepHours), 12) / 12, 0.75)) * 2) / 2, score: 6.5 },
-      { key: "mental", name: "精神", def: "內在平靜、意義感與心理韌性", type: "params", params: [{ id: "mentalCalmHours", label: "每日平靜 / 心流", unit: "小時", min: 0, max: 16, step: 0.5, value: 6 }, { id: "mentalAnxiousHours", label: "每日焦慮 / 內耗", unit: "小時", min: 0, max: 16, step: 0.5, value: 2 }], calcScore: v => { const c = Math.max(0, v.mentalCalmHours), a = Math.max(0, v.mentalAnxiousHours), t = c + a; return Math.round((1 + 9 * (t > 0 ? c / t : 0.5)) * 2) / 2; }, score: 8 },
-      { key: "physical", name: "身體", def: "支撐體驗的生理活力與健康壽命", type: "params", params: [{ id: "physicalSleepHours", label: "每日優質睡眠", unit: "小時", min: 4, max: 10, step: 0.5, value: 7 }, { id: "physicalExerciseHours", label: "每週運動時長", unit: "小時", min: 0, max: 10, step: 0.5, value: 2.5 }], calcScore: v => Math.round((1 + 9 * (0.5 * Math.max(0, Math.min(1, (v.physicalSleepHours - 4) / 4)) + 0.5 * Math.max(0, Math.min(1, Math.pow(Math.min(Math.max(0, v.physicalExerciseHours), 6) / 6, 0.75))))) * 2) / 2, score: 6.5 },
-      { key: "time", name: "時間", def: "自主支配「何時、做什麼、與誰」的掌控力", type: "params", params: [{ id: "timeFreeHours", label: "每日自主時間", unit: "小時", min: 0, max: 12, step: 0.5, value: 5 }], calcScore: v => Math.round((1 + 9 * Math.min(1, Math.max(0, v.timeFreeHours) / 10)) * 2) / 2, score: 5.5 }
+      { key: "mental", name: "精神", def: "內在平靜、意義感與心理韌性", type: "params", params: [{ id: "mentalCalmHours", label: "每日平靜 / 心流", unit: "小時", min: 0, max: 16, step: 0.5, value: 3 }, { id: "mentalAnxiousHours", label: "每日焦慮 / 內耗", unit: "小時", min: 0, max: 16, step: 0.5, value: 3 }], calcScore: v => { const c = Math.max(0, v.mentalCalmHours), a = Math.max(0, v.mentalAnxiousHours), t = c + a; return Math.round((1 + 9 * (t > 0 ? c / t : 0.5)) * 2) / 2; }, score: 8 },
+      { key: "physical", name: "身體", def: "支撐體驗的生理活力與健康壽命", type: "params", params: [{ id: "physicalSleepHours", label: "每日優質睡眠", unit: "小時", min: 4, max: 10, step: 0.5, value: 7 }, { id: "physicalExerciseHours", label: "每週運動時長", unit: "小時", min: 0, max: 10, step: 0.5, value: 1.5 }], calcScore: v => Math.round((1 + 9 * (0.5 * Math.max(0, Math.min(1, (v.physicalSleepHours - 4) / 4)) + 0.5 * Math.max(0, Math.min(1, Math.pow(Math.min(Math.max(0, v.physicalExerciseHours), 6) / 6, 0.75))))) * 2) / 2, score: 6.5 },
+      { key: "time", name: "時間", def: "自主支配「何時、做什麼、與誰」的掌控力", type: "params", params: [{ id: "timeFreeHours", label: "每日自主時間", unit: "小時", min: 0, max: 12, step: 0.5, value: 4 }], calcScore: v => Math.round((1 + 9 * Math.min(1, Math.max(0, v.timeFreeHours) / 10)) * 2) / 2, score: 5.5 }
     ];
     const monthlyIncomeEl = document.getElementById("monthlyIncome"), netWorthInputEl = document.getElementById("netWorthInput"), netWorthUnitEl = document.getElementById("netWorthUnit"), dailyIncomeHelper = document.getElementById("dailyIncomeHelper"), currentLvBadge = document.getElementById("currentLvBadge"), currentLvTitle = document.getElementById("currentLvTitle"), currentLvSubtitle = document.getElementById("currentLvSubtitle"), nextGoalText = document.getElementById("nextGoalText"), nextGoalBar = document.getElementById("nextGoalBar"), dailySafeSpend = document.getElementById("dailySafeSpend"), monthlySafeSpend = document.getElementById("monthlySafeSpend"), incomeCoverage = document.getElementById("incomeCoverage"), axisAmounts = document.getElementById("axisAmounts"), axisTicks = document.getElementById("axisTicks"), tierZones = document.getElementById("tierZones"), axisFill = document.getElementById("axisFill"), userMarker = document.getElementById("userMarker"), lvProgressGrid = document.getElementById("lvProgressGrid"), introBodyTitle = document.getElementById("introBodyTitle"), introBodyBadge = document.getElementById("introBodyBadge"), introList = document.getElementById("introList"), annualGrowthGoal = document.getElementById("annualGrowthGoal"), monthlyGrowthSave = document.getElementById("monthlyGrowthSave"), radarSvg = document.getElementById("radarSvg"), wealthSliders = document.getElementById("wealthSliders"), radarAvgScore = document.getElementById("radarAvgScore"), radarInsight = document.getElementById("radarInsight");
     let currentActualLv = 3, viewingLv = 3, latestNetWorthTwd = 5000000;
@@ -493,13 +506,25 @@
         seg.addEventListener("click", () => { viewingLv = tier.lv; renderIntro(); }); lvProgressGrid.appendChild(seg);
       });
     }
+    const readPct = (id, max) => Math.min(max, Math.max(0, parseFloat(document.getElementById(id).value) || 0));
+    // 達標所需月數：每月固定儲蓄，正資產按年報酬複利；負債先以儲蓄清償
+    function monthsToTarget(netWorth, target, saving, annualPct) {
+      const i = Math.pow(1 + annualPct / 100, 1 / 12) - 1;
+      let before = 0, start = netWorth;
+      if (start < 0) { if (saving <= 0) return Infinity; before = -start / saving; start = 0; }
+      if (i === 0) return saving > 0 ? before + (target - start) / saving : Infinity;
+      if (start * i + saving <= 0) return Infinity;
+      return before + Math.log((target * i + saving) / (start * i + saving)) / Math.log(1 + i);
+    }
     function renderIntro() {
       const tier = TIERS.find(t => t.lv === viewingLv) || TIERS[0];
       introBodyTitle.textContent = `Lv${tier.lv} ${tier.title} · ${tier.subtitle}`;
       introBodyBadge.textContent = viewingLv === currentActualLv ? "目前所在階層" : viewingLv > currentActualLv ? "下一階段目標" : "已跨越階層";
       introList.innerHTML = tier.notes.map(line => `<li>${line}</li>`).join("");
       annualGrowthGoal.textContent = latestNetWorthTwd > 0 ? `+ ${formatShortTwd(latestNetWorthTwd * 0.1)} / 年` : "先建立正資產（起點參考 + 3 萬 / 年）";
-      monthlyGrowthSave.textContent = latestNetWorthTwd > 0 ? `NT$ ${Math.round((latestNetWorthTwd * 0.1) / 12).toLocaleString("zh-TW")} / 月` : "NT$ 2,500 / 月";
+      const ret = readPct("returnRate", 12);
+      const need = Math.max(0, latestNetWorthTwd * (0.1 - ret / 100) / 12);
+      monthlyGrowthSave.textContent = latestNetWorthTwd > 0 ? (need > 0 ? `NT$ ${Math.round(need).toLocaleString("zh-TW")} / 月` : "投資報酬已達標") : "NT$ 2,500 / 月";
       TIERS.forEach(t => { const seg = document.getElementById(`lv-seg-${t.lv}`); seg.classList.toggle("reached", t.lv <= currentActualLv); seg.classList.toggle("viewing", t.lv === viewingLv); });
     }
     function update() {
@@ -516,7 +541,12 @@
       if (currentTier.lv === 6) { nextGoalText.textContent = "已登頂最高階層 Lv6！擁有影響力自由。"; nextGoalBar.style.width = "100%"; }
       else {
         const diff = Math.max(0, currentTier.nextThreshold - netWorthTwd), span = currentTier.nextThreshold - currentTier.minThreshold, progress = span > 0 ? Math.max(0, Math.min(100, ((netWorthTwd - currentTier.minThreshold) / span) * 100)) : 0;
-        let etaText = ""; if (incomeTwd > 0 && diff > 0) { const months = diff / incomeTwd; etaText = months >= 12 ? `（約需 ${(months / 12).toFixed(1)} 年全額儲蓄）` : `（約需 ${Math.ceil(months)} 個月全額儲蓄）`; }
+        let etaText = ""; if (diff > 0) {
+          const rate = readPct("saveRate", 100), ret = readPct("returnRate", 12), saving = incomeTwd * rate / 100;
+          const months = monthsToTarget(netWorthTwd, currentTier.nextThreshold, saving, ret);
+          const span2 = months > 1200 ? "需超過 100 年" : months > 11 ? `約需 ${(months / 12).toFixed(1)} 年` : `約需 ${Math.ceil(months)} 個月`;
+          etaText = !isFinite(months) ? "（目前沒有儲蓄，無法估算達標時間）" : `（每月存 NT$ ${Math.round(saving).toLocaleString("zh-TW")}、年報酬 ${ret}%，${span2}）`;
+        }
         nextGoalText.textContent = `距離 Lv${currentTier.lv + 1} (${currentTier.nextLabel}) 還差 ${formatShortTwd(diff)}${etaText}`; nextGoalBar.style.width = `${progress.toFixed(1)}%`;
       }
       const pctPos = valueToPercent(netWorthTwd); axisFill.style.height = `${pctPos}%`; userMarker.style.bottom = `${pctPos}%`;
@@ -536,7 +566,7 @@
           const slider = card.querySelector(".dim-slider");
           slider.addEventListener("input", e => { dim.score = parseFloat(e.target.value); renderRadar(); });
           card.querySelector("#syncFinancialBtn").addEventListener("click", () => {
-            let estimated = 2; if (latestNetWorthTwd > 0) estimated = Math.max(1, Math.min(10, Math.round((1 + Math.log10(latestNetWorthTwd / 30000) * 1.5) * 2) / 2));
+            let estimated = 1; if (latestNetWorthTwd > 0) estimated = Math.max(1, Math.min(10, Math.round((1 + Math.log10(latestNetWorthTwd / 30000) * 1.5) * 2) / 2));
             dim.score = estimated; slider.value = estimated; renderRadar();
           });
         } else {
@@ -602,6 +632,11 @@
     });
     initScale(); update(); initWealthInputs(); renderRadar();
     monthlyIncomeEl.addEventListener("input", update); netWorthInputEl.addEventListener("input", update); netWorthUnitEl.addEventListener("change", update);
+    [["saveRate", 100], ["returnRate", 12]].forEach(([id, max]) => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", update);
+      el.addEventListener("change", () => { el.value = readPct(id, max); update(); });
+    });
   </script>
 </body>
 </html>
