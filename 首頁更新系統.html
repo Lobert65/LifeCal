@@ -165,7 +165,8 @@
     header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
     header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--fg); }
 
-    .theme-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); cursor: pointer; }
+    .theme-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .theme-btn:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
     h2 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: var(--fg); }
     p, .hint { margin: 0; color: var(--muted); font-size: 0.88rem; }
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; margin-top: 16px; }
@@ -173,23 +174,54 @@
     input, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
     input:focus, textarea:focus { outline: none; border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
 
-    .link-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin-top: 10px; background: var(--raise); }
+    .link-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin-top: 10px; background: var(--raise); transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
     .link-row:first-child { margin-top: 0; }
+    .link-row.dragging { opacity: 0.45; }
+    .link-row.drag-over { border-color: var(--accent); background: var(--accent-tint); }
+    .link-row.just-moved { animation: rowFlash 0.65s ease; }
+    @keyframes rowFlash {
+      0% { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+      100% { border-color: var(--line); box-shadow: none; }
+    }
     .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); cursor: grab; user-select: none; }
+    .drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); cursor: grab; user-select: none; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; color: var(--accent); }
     .row-tools { display: flex; align-items: center; gap: 4px; }
     .row-tools button { height: 28px; padding: 0 9px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--line); color: var(--fg); background: var(--card); }
+    .row-tools button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .row-tools button.remove { color: var(--muted); }
     .row-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .row-fields label { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
     .row-fields input { background: var(--card); }
 
     button { font: 500 0.86rem var(--font); border: 1px solid var(--accent-solid); border-radius: 10px; padding: 9px 14px; background: transparent; color: var(--accent); cursor: pointer; }
     button.primary { background: var(--accent-solid); color: #fff; }
+    button.secondary { border-color: var(--line); background: var(--raise); color: var(--fg); }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 6px; }
+    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 6px; flex-wrap: wrap; }
     .output-head label { margin: 0; }
+    .output-tools { display: flex; gap: 8px; align-items: center; }
     textarea { min-height: 200px; resize: vertical; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
     #status { margin-top: 10px; font-size: 0.86rem; min-height: 1.5em; color: var(--accent); }
+
+    .ui-guide-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .ui-guide-title { font-size: 0.94rem; font-weight: 600; color: var(--fg); margin-bottom: 3px; }
+    .guide-link {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--accent-solid);
+      background: var(--raise);
+      color: var(--accent);
+      font-size: 0.84rem;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .guide-link:hover { background: var(--accent-tint); }
+
     @media(max-width:620px) { .row-fields { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -258,77 +290,448 @@
   <section class="panel">
     <h2>產生結果</h2>
     <div class="actions" style="margin-top:0">
-      <button class="primary" id="generate" type="button">產生更新程式碼</button>
+      <button class="primary interactive-btn" id="generate" type="button">產生更新程式碼</button>
+      <button class="secondary interactive-btn" id="downloadIndex" type="button">下載 index.html</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
     <div class="output-head">
       <label for="output">index.html</label>
-      <button id="copy" type="button">一鍵複製</button>
+      <div class="output-tools">
+        <button class="interactive-btn" id="copy" type="button">一鍵複製</button>
+      </div>
     </div>
     <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示完整 index.html。"></textarea>
     <div class="output-head">
       <label for="selfOutput">本頁欄位 HTML（貼回標記區替換）</label>
-      <button id="copySelf" type="button">一鍵複製</button>
+      <div class="output-tools">
+        <button class="interactive-btn" id="copySelf" type="button">一鍵複製</button>
+      </div>
     </div>
     <textarea id="selfOutput" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示「首頁標題＋首頁連結」的 HTML 片段。"></textarea>
   </section>
+
+  <section class="panel ui-guide-card">
+    <div>
+      <div class="ui-guide-title">UI 設計風格與字體銳利化分析</div>
+      <p class="hint">檢視色彩系統、字重防模糊修正與互動規格說明</p>
+    </div>
+    <a class="guide-link interactive-btn" href="UI設計介紹.html">檢視 UI 設計介紹 →</a>
+  </section>
 </main>
 <script>
+(function () {
+      var btn = document.getElementById("theme");
+      if (!btn || btn.dataset.themeBound) return;
+      var KEY = "mode";
+      function getPreferred() {
+        try {
+          var saved = sessionStorage.getItem(KEY);
+          if (saved === "light" || saved === "dark") return saved;
+        } catch (e) {}
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      function apply(mode) {
+        document.documentElement.dataset.mode = mode;
+        btn.textContent = mode === "light" ? "☾ 深色" : "☀ 亮色";
+        btn.setAttribute("aria-label", mode === "light" ? "切換為深色底" : "切換為亮色底");
+      }
+      apply(getPreferred());
+      btn.dataset.themeBound = "1";
+      btn.addEventListener("click", function () {
+        var next = document.documentElement.dataset.mode === "light" ? "dark" : "light";
+        apply(next);
+        try { sessionStorage.setItem(KEY, next); } catch (e) {}
+      });
+    })();
+const SHARED_HEAD_ICONS_STR = "  <link rel=\"manifest\" href=\"manifest.webmanifest\" />\n  <meta name=\"theme-color\" content=\"#0b6e8f\" />\n  <link rel=\"icon\" href=\"icon-192.png\" />\n  <link rel=\"apple-touch-icon\" href=\"apple-touch-icon.png\" />\n  <meta name=\"apple-mobile-web-app-title\" content=\"人生計算器\" />";
+const SHARED_FONTS_STR = "  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n  <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n  <link href=\"https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap\" rel=\"stylesheet\" />";
+const SHARED_BASE_TOKENS_STR = "    :root {\n      color-scheme: dark;\n      --bg: #08090a;\n      --card: #101113;\n      --raise: #18191d;\n      --hover: #1f2228;\n      --fg: #eef0f2;\n      --fg-body: #cbd5e1;\n      --muted: #8a8f98;\n      --line: #222429;\n      --line-strong: #32363f;\n      --accent: #2dd4bf;\n      --accent-solid: #0f766e;\n      --accent-mid: #0d9488;\n      --accent-tint: rgba(20, 184, 166, 0.1);\n      --accent-tint-border: rgba(20, 184, 166, 0.35);\n      --accent-glow: rgba(20, 184, 166, 0.28);\n      --score-jump: #f59e0b;\n      --track-rest: #2a2d34;\n      --good: #4cb782;\n      --warn: #f2c94c;\n      --bad: #eb5757;\n      --bad-glow: rgba(235, 87, 87, 0.25);\n      --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);\n      --radar-bg: #15171c;\n      --radar-stroke: #2e323b;\n      --radar-fill: rgba(45, 212, 191, 0.2);\n      --radius: 16px;\n      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);\n      --font: \"Plus Jakarta Sans\", \"Noto Sans TC\", \"PingFang TC\", -apple-system, BlinkMacSystemFont, sans-serif;\n    }\n\n    :root[data-mode=\"light\"] {\n      color-scheme: light;\n      --bg: #f4f6f9;\n      --card: #ffffff;\n      --raise: #f8fafc;\n      --hover: #f1f5f9;\n      --fg: #0f172a;\n      --fg-body: #334155;\n      --muted: #64748b;\n      --line: #e2e8f0;\n      --line-strong: #cbd5e1;\n      --accent: #0f766e;\n      --accent-solid: #0f766e;\n      --accent-mid: #14b8a6;\n      --accent-tint: #f0fdfa;\n      --accent-tint-border: #99f6e4;\n      --accent-glow: rgba(15, 118, 110, 0.22);\n      --score-jump: #d97706;\n      --track-rest: #cbd5e1;\n      --good: #1e7f52;\n      --warn: #8f6400;\n      --bad: #c43535;\n      --bad-glow: rgba(220, 38, 38, 0.2);\n      --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);\n      --radar-bg: #f8fafc;\n      --radar-stroke: #cbd5e1;\n      --radar-fill: rgba(15, 118, 110, 0.18);\n      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);\n    }\n\n    * { box-sizing: border-box; }\n\n    html {\n      -webkit-font-smoothing: antialiased;\n      -moz-osx-font-smoothing: grayscale;\n      text-rendering: optimizeLegibility;\n      font-synthesis: none;\n      scroll-padding-top: env(safe-area-inset-top, 0px);\n    }\n\n    body {\n      margin: 0;\n      background: var(--bg);\n      color: var(--fg);\n      font: 14px/1.55 var(--font);\n      font-variant-numeric: tabular-nums;\n      letter-spacing: 0.01em;\n      min-height: 100vh;\n    }\n\n    .interactive-card {\n      -webkit-tap-highlight-color: transparent;\n      touch-action: manipulation;\n      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;\n    }\n    @media (hover: hover) {\n      .interactive-card:hover {\n        border-color: var(--accent-solid);\n        background: var(--hover);\n        transform: translateY(-1.5px);\n        box-shadow: 0 10px 22px -6px var(--accent-glow);\n      }\n    }\n    .interactive-card:active {\n      transform: scale(0.98);\n      background: var(--accent-tint);\n      border-color: var(--accent);\n      box-shadow: 0 0 0 2px var(--accent-glow);\n    }\n\n    .interactive-tier {\n      -webkit-tap-highlight-color: transparent;\n      touch-action: manipulation;\n      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;\n    }\n    @media (hover: hover) {\n      .interactive-tier:hover {\n        background: var(--hover);\n        border-color: var(--line-strong);\n        transform: translateX(2px);\n      }\n    }\n    .interactive-tier:active {\n      transform: scale(0.975);\n      background: var(--accent-tint);\n      border-color: var(--accent);\n      box-shadow: 0 0 0 2px var(--accent-glow);\n    }\n\n    .interactive-btn {\n      -webkit-tap-highlight-color: transparent;\n      touch-action: manipulation;\n      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease, border-color 0.12s ease;\n    }\n    .interactive-btn:active {\n      transform: scale(0.97);\n    }";
+
 const $ = s => document.querySelector(s);
 const links = $("#links");
+let draggedRow = null;
 let isDirty = true;
+
 function updateRowControls() {
   const rows = [...links.querySelectorAll(".link-row")];
   rows.forEach((row, idx) => {
-    row.querySelector(".move-up").disabled = idx === 0;
-    row.querySelector(".move-down").disabled = idx === rows.length - 1;
+    const up = row.querySelector(".move-up");
+    const down = row.querySelector(".move-down");
+    if (up) up.disabled = idx === 0;
+    if (down) down.disabled = idx === rows.length - 1;
   });
 }
+
+function highlightMoved(row) {
+  row.classList.remove("just-moved");
+  void row.offsetWidth;
+  row.classList.add("just-moved");
+  setTimeout(() => row.classList.remove("just-moved"), 700);
+}
+
 function addLink(title = "", subtitle = "", file = "") {
   const row = document.createElement("div");
   row.className = "link-row";
-  row.innerHTML = '<div class="row-head"><span class="drag-handle" title="拖曳調整順序">⠿</span><div class="row-tools"><button class="move-up" type="button">↑</button><button class="move-down" type="button">↓</button><button class="remove" type="button">刪除</button></div></div><div class="row-fields"><div><label>連結標題</label><input class="link-title"></div><div><label>連結副標題</label><input class="link-subtitle"></div><div><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div></div>';
+  row.innerHTML = '<div class="row-head"><span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span><div class="row-tools"><button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button><button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button><button class="remove" type="button" aria-label="刪除此連結">刪除</button></div></div><div class="row-fields"><div><label>連結標題</label><input class="link-title"></div><div><label>連結副標題</label><input class="link-subtitle"></div><div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div></div>';
   row.querySelector(".link-title").value = title;
   row.querySelector(".link-subtitle").value = subtitle;
   row.querySelector(".link-file").value = file;
   links.appendChild(row);
   updateRowControls();
 }
+
 updateRowControls();
-$("#addLink").addEventListener("click", () => { addLink(); isDirty = true; });
+
+$("main").addEventListener("input", e => {
+  if (e.target.matches("input")) isDirty = true;
+});
+
+$("#addLink").addEventListener("click", () => {
+  addLink();
+  isDirty = true;
+});
+
 links.addEventListener("click", e => {
   const row = e.target.closest(".link-row");
   if (!row) return;
   if (e.target.matches(".remove")) {
-    if (links.children.length === 1) row.querySelectorAll("input").forEach(i => i.value = "");
-    else row.remove();
+    if (links.children.length === 1) {
+      row.querySelectorAll("input").forEach(i => { i.value = ""; });
+    } else {
+      row.remove();
+    }
     updateRowControls();
-  } else if (e.target.matches(".move-up") && row.previousElementSibling) {
-    links.insertBefore(row, row.previousElementSibling);
-    updateRowControls();
-  } else if (e.target.matches(".move-down") && row.nextElementSibling) {
-    links.insertBefore(row.nextElementSibling, row);
-    updateRowControls();
+    isDirty = true;
+  } else if (e.target.matches(".move-up")) {
+    const prev = row.previousElementSibling;
+    if (prev) {
+      links.insertBefore(row, prev);
+      updateRowControls();
+      highlightMoved(row);
+      e.target.focus();
+      isDirty = true;
+    }
+  } else if (e.target.matches(".move-down")) {
+    const next = row.nextElementSibling;
+    if (next) {
+      links.insertBefore(next, row);
+      updateRowControls();
+      highlightMoved(row);
+      e.target.focus();
+      isDirty = true;
+    }
   }
+});
+
+links.addEventListener("pointerdown", e => {
+  const handle = e.target.closest(".drag-handle");
+  if (!handle) return;
+  const row = handle.closest(".link-row");
+  if (row) row.draggable = true;
+});
+
+document.addEventListener("pointerup", () => {
+  links.querySelectorAll('.link-row[draggable="true"]').forEach(row => {
+    if (row !== draggedRow) row.draggable = false;
+  });
+});
+
+links.addEventListener("dragstart", e => {
+  const row = e.target.closest(".link-row");
+  if (!row || !row.draggable) { e.preventDefault(); return; }
+  draggedRow = row;
+  row.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+});
+
+links.addEventListener("dragover", e => {
+  if (!draggedRow) return;
+  const target = e.target.closest(".link-row");
+  if (!target || target === draggedRow) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
+  target.classList.add("drag-over");
+  const rect = target.getBoundingClientRect();
+  const after = (e.clientY - rect.top) > rect.height / 2;
+  if (after) {
+    if (target.nextElementSibling !== draggedRow) {
+      links.insertBefore(draggedRow, target.nextElementSibling);
+    }
+  } else {
+    if (target !== draggedRow.nextElementSibling) {
+      links.insertBefore(draggedRow, target);
+    }
+  }
+});
+
+links.addEventListener("drop", e => {
+  if (draggedRow) e.preventDefault();
+});
+
+links.addEventListener("dragend", () => {
+  if (!draggedRow) return;
+  draggedRow.classList.remove("dragging");
+  draggedRow.draggable = false;
+  highlightMoved(draggedRow);
+  draggedRow = null;
+  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
+  updateRowControls();
   isDirty = true;
 });
+
 const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+
+function buildFieldsSnippet(title, subtitle, linkList) {
+  const rowsData = linkList.length ? linkList : [{ title: "", subtitle: "", file: "" }];
+  const rowsHtml = rowsData.map(item => [
+    '      <div class="link-row">',
+    '        <div class="row-head">',
+    '          <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>',
+    '          <div class="row-tools">',
+    '            <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>',
+    '            <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>',
+    '            <button class="remove" type="button" aria-label="刪除此連結">刪除</button>',
+    '          </div>',
+    '        </div>',
+    '        <div class="row-fields">',
+    '          <div><label>連結標題</label><input class="link-title" value="' + esc(item.title) + '"></div>',
+    '          <div><label>連結副標題</label><input class="link-subtitle" value="' + esc(item.subtitle) + '"></div>',
+    '          <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="' + esc(item.file) + '" placeholder="例如：about"></div>',
+    '        </div>',
+    '      </div>'
+  ].join("\n")).join("\n");
+
+  return [
+    '<!-- ▼ 從這裡開始替換（首頁標題＋首頁連結） ▼ -->',
+    '  <section class="panel">',
+    '    <h2>首頁標題</h2>',
+    '    <label for="pageTitle">標題</label>',
+    '    <input id="pageTitle" value="' + esc(title) + '">',
+    '    <label for="pageSubtitle">副標題</label>',
+    '    <input id="pageSubtitle" value="' + esc(subtitle) + '">',
+    '  </section>',
+    '',
+    '  <section class="panel">',
+    '    <h2>首頁連結</h2>',
+    '    <p class="hint" style="margin-bottom:12px">拖曳「⠿」或點「↑ / ↓」調整順序。</p>',
+    '    <div id="links">',
+    rowsHtml,
+    '    </div>',
+    '    <div class="actions">',
+    '      <button id="addLink" type="button">＋ 新增連結</button>',
+    '    </div>',
+    '  </section>',
+    '<!-- ▲ 替換到這裡結束 ▲ -->'
+  ].join("\n");
+}
+
+function buildGeneratedIndexHtml(title, subtitle, itemsHtml) {
+  return [
+    '<!doctype html>',
+    '<html lang="zh-Hant-TW">',
+    '<head>',
+    '  <script src="theme.js"><\/script>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />',
+    '  <title>' + esc(title) + '</title>',
+    SHARED_HEAD_ICONS_STR,
+    SHARED_FONTS_STR,
+    '  <style>',
+    SHARED_BASE_TOKENS_STR,
+    '',
+    '    body {',
+    '      font-size: 16px;',
+    '      line-height: 1.6;',
+    '      padding-left: max(16px, env(safe-area-inset-left, 0px));',
+    '      padding-right: max(16px, env(safe-area-inset-right, 0px));',
+    '      padding-block: 40px 56px;',
+    '    }',
+    '    main { max-width: 520px; margin: 0 auto; }',
+    '    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }',
+    '    .theme-btn { width: auto; margin-top: 6px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); cursor: pointer; white-space: nowrap; flex-shrink: 0; }',
+    '    .theme-btn:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }',
+    '    h1 { display: flex; align-items: center; gap: 12px; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; text-wrap: balance; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }',
+    '    h1 img { width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0; pointer-events: none; }',
+    '    p { margin: 0; color: var(--muted); font-size: 0.95rem; }',
+    '    ul { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 12px; }',
+    '    .item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px; color: inherit; text-decoration: none; transition: border-color 0.15s ease, background-color 0.15s ease; }',
+    '    a.item:focus-visible { border-color: var(--accent-solid); background: var(--hover); outline: 2px solid var(--accent); outline-offset: 1px; }',
+    '    .item div { min-width: 0; }',
+    '    .item strong { display: block; font-weight: 600; font-size: 1rem; color: var(--fg); }',
+    '    .item small { display: block; margin-top: 2px; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }',
+    '    .go { color: var(--accent); white-space: nowrap; font-size: 0.875rem; font-weight: 500; transition: transform 0.14s ease; }',
+    '    .item:hover .go, .item:active .go { transform: translateX(3px); }',
+    '    #install, .dlg-actions button { margin-top: 24px; width: 100%; padding: 12px; font: 500 0.95rem var(--font); color: var(--accent); background: transparent; border: 1px solid var(--accent-solid); border-radius: 10px; cursor: pointer; }',
+    '    #help { margin-top: 24px; font-size: 0.875rem; }',
+    '    dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--fg); box-shadow: var(--shadow); padding: 20px; width: min(320px, calc(100vw - 32px)); }',
+    '    dialog::backdrop { background: rgba(0, 0, 0, .48); }',
+    '    dialog h2 { font-size: 1.08rem; font-weight: 600; margin: 0 0 12px; }',
+    '    dialog input { width: 100%; padding: 10px 12px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }',
+    '    .dlg-err { margin-top: 8px; font-size: 0.85rem; color: var(--bad); min-height: 1.4em; }',
+    '    .dlg-actions { display: flex; gap: 8px; margin-top: 12px; }',
+    '    .dlg-actions button { margin-top: 0; }',
+    '    .dlg-actions .cancel { border-color: var(--line); color: var(--muted); }',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '  <main>',
+    '    <div class="top-bar">',
+    '      <div>',
+    '        <h1><img src="icon-512.png" alt="" width="40" height="40" />' + esc(title) + '</h1>',
+    '        <p>' + esc(subtitle) + '</p>',
+    '      </div>',
+    '      <button type="button" id="theme" class="theme-btn"></button>',
+    '    </div>',
+    '    <ul>',
+    itemsHtml,
+    '    </ul>',
+    '    <button id="install" class="interactive-btn" type="button">加到主畫面</button>',
+    '    <p id="help" role="status" hidden></p>',
+    '  </main>',
+    '  <dialog id="adminDialog" aria-labelledby="adminTitle">',
+    '    <form id="adminForm">',
+    '      <h2 id="adminTitle">輸入後台密碼</h2>',
+    '      <input id="adminPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼" />',
+    '      <p id="adminErr" class="dlg-err" role="status"></p>',
+    '      <div class="dlg-actions">',
+    '        <button id="adminCancel" class="cancel" type="button">取消</button>',
+    '        <button type="submit">進入</button>',
+    '      </div>',
+    '    </form>',
+    '  </dialog>',
+    '  <script>',
+    '    document.addEventListener("touchstart", () => {}, { passive: true });',
+    '    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });',
+    '    const btn = document.getElementById("install");',
+    '    const help = document.getElementById("help");',
+    '    let deferred;',
+    '    if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden = true;',
+    '    addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });',
+    '    addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });',
+    '    btn.addEventListener("click", async () => {',
+    '      if (deferred) { const p = deferred; deferred = null; await p.prompt(); return; }',
+    '      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);',
+    '      help.textContent = ios',
+    '        ? "請用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。"',
+    '        : "請開啟瀏覽器選單，選「加到主畫面」或「安裝應用程式」。若是在 LINE 等 App 內開啟，請先改用 Chrome。";',
+    '      help.hidden = false;',
+    '    });',
+    '    const titleEl = document.querySelector("main h1");',
+    '    const adminDialog = document.getElementById("adminDialog");',
+    '    const adminForm = document.getElementById("adminForm");',
+    '    const adminPwd = document.getElementById("adminPwd");',
+    '    const adminErr = document.getElementById("adminErr");',
+    '    let pressTimer, startX, startY, openedAt = 0;',
+    '    function openAdminPrompt() {',
+    '      pressTimer = null; openedAt = Date.now(); adminPwd.value = ""; adminErr.textContent = "";',
+    '      if (typeof adminDialog.showModal === "function") { adminDialog.showModal(); adminPwd.focus(); }',
+    '      else { const pwd = prompt("請輸入後台密碼"); if (pwd === "039830") location.href = "首頁更新系統.html"; else if (pwd !== null) alert("密碼錯誤"); }',
+    '    }',
+    '    titleEl.addEventListener("contextmenu", e => e.preventDefault());',
+    '    titleEl.addEventListener("pointerdown", e => {',
+    '      if (e.pointerType === "mouse" && e.button !== 0) return;',
+    '      clearTimeout(pressTimer); startX = e.clientX; startY = e.clientY;',
+    '      pressTimer = setTimeout(openAdminPrompt, 800);',
+    '    });',
+    '    titleEl.addEventListener("pointermove", e => {',
+    '      if (!pressTimer) return;',
+    '      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) { clearTimeout(pressTimer); pressTimer = null; }',
+    '    });',
+    '    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => titleEl.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; }));',
+    '    document.getElementById("adminCancel").addEventListener("click", () => adminDialog.close());',
+    '    adminDialog.addEventListener("click", e => { if (e.target === adminDialog && Date.now() - openedAt > 300) adminDialog.close(); });',
+    '    adminForm.addEventListener("submit", e => {',
+    '      e.preventDefault();',
+    '      if (adminPwd.value === "039830") location.href = "首頁更新系統.html";',
+    '      else { adminErr.textContent = "密碼錯誤，請重新輸入。"; adminPwd.select(); }',
+    '    });',
+    '  <\/script>',
+    '</body>',
+    '</html>'
+  ].join("\n");
+}
+
 function generate() {
-  const title = $("#pageTitle").value.trim(), subtitle = $("#pageSubtitle").value.trim();
-  const rows = [...links.querySelectorAll(".link-row")], items = [];
+  const title = $("#pageTitle").value.trim();
+  const subtitle = $("#pageSubtitle").value.trim();
+  const rows = [...links.querySelectorAll(".link-row")];
+  const items = [];
+  const linkData = [];
+
   for (const [i, row] of rows.entries()) {
-    const t = row.querySelector(".link-title").value.trim(), s = row.querySelector(".link-subtitle").value.trim();
+    const t = row.querySelector(".link-title").value.trim();
+    const s = row.querySelector(".link-subtitle").value.trim();
     const f = row.querySelector(".link-file").value.trim().replace(/\.html$/i, "");
     if (!t && !s && !f) continue;
-    if (!t || !s || !f) { $("#status").textContent = `第 ${i + 1} 個連結尚未填完`; return false; }
-    items.push(`      <li><a class="item" href="${esc(f)}.html"><div><strong>${esc(t)}</strong><small>${esc(s)}</small></div><span class="go">前往 →</span></a></li>`);
+    if (!t || !s || !f) {
+      $("#status").textContent = `第 ${i + 1} 個連結尚未填完，請補齊標題、副標題與檔案名稱。`;
+      return false;
+    }
+    linkData.push({ title: t, subtitle: s, file: f });
+    items.push(
+      '      <li>\n        <a class="item interactive-card" href="' + esc(f) + '.html">\n          <div><strong>' + esc(t) + '</strong><small>' + esc(s) + '</small></div>\n          <span class="go">前往 →</span>\n        </a>\n      </li>'
+    );
   }
-  if (!title) { $("#status").textContent = "請填寫首頁標題。"; return false; }
-  $("#status").textContent = `已產生程式碼（共 ${items.length} 個連結）。`;
+
+  if (!title) {
+    $("#status").textContent = "請填寫首頁標題。";
+    return false;
+  }
+
+  const result = buildGeneratedIndexHtml(title, subtitle, items.join("\n"));
+  $("#output").value = result;
+  $("#selfOutput").value = buildFieldsSnippet(title, subtitle, linkData);
   isDirty = false;
+  $("#status").textContent = `已產生程式碼（共 ${items.length} 個連結）。`;
   return true;
 }
+
+async function copyTextarea(el, label) {
+  if (isDirty || !el.value) {
+    if (!generate()) return;
+  }
+  if (!el.value) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(el.value);
+      $("#status").textContent = `已複製 ${label}。`;
+      return;
+    }
+  } catch (err) {}
+  el.focus();
+  el.select();
+  if (typeof el.setSelectionRange === "function") el.setSelectionRange(0, el.value.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  $("#status").textContent = ok
+    ? `已複製 ${label}。`
+    : "已選取程式碼，請按 Ctrl+C（或長按複製）。";
+}
+
+function downloadIndex() {
+  if (isDirty || !$("#output").value) {
+    if (!generate()) return;
+  }
+  const content = $("#output").value;
+  if (!content) return;
+  const blob = new Blob([content], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  $("#status").textContent = "已下載 index.html。";
+}
+
 $("#generate").addEventListener("click", generate);
+$("#downloadIndex").addEventListener("click", downloadIndex);
+$("#copy").addEventListener("click", () => copyTextarea($("#output"), "index.html"));
+$("#copySelf").addEventListener("click", () => copyTextarea($("#selfOutput"), "本頁欄位 HTML"));
 </script>
 </body>
 </html>
