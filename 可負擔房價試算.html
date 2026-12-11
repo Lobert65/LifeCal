@@ -1,87 +1,158 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head>
+  <script src="theme.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>可負擔房價試算</title>
-  <meta name="claude:search" content="房貸試算器。輸入月收入、自備款、貸款成數、利率與年期，即時算出房屋總價、每月還款與房貸占收入比例。支援本息平均攤還與本金平均攤還。又稱房貸計算機、購屋能力試算。" />
-  <meta name="claude:viewport-fit-sides" content="cover" />
-  <script src="theme.js"></script>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b6e8f" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="人生計算器" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: dark;
       --bg: #08090a;
-      --card-bg: #101113;
+      --card: #101113;
       --raise: #18191d;
-      --input-bg: #18191d;
-      --text-main: #f7f8f8;
-      --text-muted: #8a8f98;
-      --border: #222429;
-      --primary: #0f766e;
-      --primary-text: #2dd4bf;
-      --primary-glow: rgba(20, 184, 166, 0.3);
+      --hover: #1f2228;
+      --fg: #eef0f2;
+      --fg-body: #cbd5e1;
+      --muted: #8a8f98;
+      --line: #222429;
+      --line-strong: #32363f;
+      --accent: #2dd4bf;
+      --accent-solid: #0f766e;
+      --accent-mid: #0d9488;
+      --accent-tint: rgba(20, 184, 166, 0.1);
+      --accent-tint-border: rgba(20, 184, 166, 0.35);
+      --accent-glow: rgba(20, 184, 166, 0.28);
+      --score-jump: #f59e0b;
       --track-rest: #2a2d34;
       --good: #4cb782;
       --warn: #f2c94c;
       --bad: #eb5757;
-      --tint: #101113;
+      --bad-glow: rgba(235, 87, 87, 0.25);
+      --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);
+      --radar-bg: #15171c;
+      --radar-stroke: #2e323b;
+      --radar-fill: rgba(45, 212, 191, 0.2);
       --radius: 16px;
-      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 4px 10px -4px rgba(0, 0, 0, 0.25);
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     :root[data-mode="light"] {
       color-scheme: light;
       --bg: #f4f6f9;
-      --card-bg: #ffffff;
+      --card: #ffffff;
       --raise: #f8fafc;
-      --input-bg: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f766e;
-      --primary-text: #0f766e;
-      --primary-glow: rgba(15, 118, 110, 0.25);
+      --hover: #f1f5f9;
+      --fg: #0f172a;
+      --fg-body: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #0f766e;
+      --accent-solid: #0f766e;
+      --accent-mid: #14b8a6;
+      --accent-tint: #f0fdfa;
+      --accent-tint-border: #99f6e4;
+      --accent-glow: rgba(15, 118, 110, 0.22);
+      --score-jump: #d97706;
       --track-rest: #cbd5e1;
       --good: #1e7f52;
       --warn: #8f6400;
       --bad: #c43535;
-      --tint: #ffffff;
+      --bad-glow: rgba(220, 38, 38, 0.2);
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --radar-bg: #f8fafc;
+      --radar-stroke: #cbd5e1;
+      --radar-fill: rgba(15, 118, 110, 0.18);
       --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; }
 
     html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-synthesis: none;
       scroll-padding-top: env(safe-area-inset-top, 0px);
     }
 
-    [hidden]:not([hidden="until-found" i]) {
-      display: none !important;
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.55 var(--font);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      min-height: 100vh;
     }
 
+    .interactive-card {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    @media (hover: hover) {
+      .interactive-card:hover {
+        border-color: var(--accent-solid);
+        background: var(--hover);
+        transform: translateY(-1.5px);
+        box-shadow: 0 10px 22px -6px var(--accent-glow);
+      }
+    }
+    .interactive-card:active {
+      transform: scale(0.98);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-tier {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    @media (hover: hover) {
+      .interactive-tier:hover {
+        background: var(--hover);
+        border-color: var(--line-strong);
+        transform: translateX(2px);
+      }
+    }
+    .interactive-tier:active {
+      transform: scale(0.975);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-btn {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .interactive-btn:active {
+      transform: scale(0.97);
+    }
+
+    * { margin: 0; padding: 0; }
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
     body {
-      background: var(--bg);
-      color: var(--text-main);
-      font: 14px/1.5 var(--font);
-      -webkit-font-smoothing: antialiased;
-      font-variant-numeric: tabular-nums;
-      min-height: 100vh;
       padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     }
 
-    main {
-      max-width: 1060px;
-      margin: 0 auto;
-      display: grid;
-      gap: 18px;
-    }
+    main { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
 
-    /* Linear UI Style Left-Aligned Header with Right Theme Toggle */
     header {
       display: flex;
       justify-content: space-between;
@@ -89,660 +160,107 @@
       gap: 12px;
       padding-bottom: 16px;
       margin-bottom: 2px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .title {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    header .back {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-bg);
-      color: var(--text-muted);
-      text-decoration: none;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-      flex-shrink: 0;
-    }
-
-    header .back:hover {
-      background: var(--raise);
-      color: var(--text-main);
-      border-color: var(--text-muted);
-    }
-
-    header h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-main);
-    }
-
-    .theme-btn {
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-bg);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .theme-btn:hover {
-      background: var(--raise);
-      color: var(--text-main);
-      border-color: var(--text-muted);
-    }
-
-    .col {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-      align-content: start;
-      min-width: 0;
-    }
-
-    section {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 16px 20px;
-      min-width: 0;
-    }
-
-    section[aria-label="房價"] {
-      border-left: 5px solid var(--primary);
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 80px minmax(0, 1fr);
-      gap: 10px;
-      align-items: center;
-      min-height: 48px;
-      padding: 9px 0;
-      border-top: 1px solid var(--border);
-    }
-
-    .row:first-child {
-      border-top: 0;
-      padding-top: 4px;
-    }
-
-    .row.wide {
-      grid-template-columns: 1fr auto;
-      row-gap: 6px;
-      padding: 12px 0 10px;
-    }
-
-    .row:has(#pubOpts) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-      padding: 10px 0;
-    }
-
-    .label {
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-
-    .label small {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-
-    .field {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .field input[type="number"] {
-      flex: 1;
-      width: 100%;
-      min-width: 0;
-      height: 38px;
-      padding: 0 10px;
-      font: 700 1rem var(--font);
-      text-align: center;
-      color: var(--text-main);
-      background: var(--input-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      -moz-appearance: textfield;
-      appearance: textfield;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    .field input[type="number"]:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
-    }
-
-    .field input::-webkit-inner-spin-button,
-    .field input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    input::placeholder {
-      color: var(--text-muted);
-      opacity: 0.75;
-      font-weight: 500;
-      font-size: 0.85rem;
-    }
-
-    button {
-      font: 600 0.82rem var(--font);
-      height: 32px;
-      padding: 0 10px;
-      color: var(--text-main);
-      background: var(--raise);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:hover {
-      border-color: var(--text-muted);
-    }
-
-    button[aria-pressed="true"] {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-
-    button:focus-visible,
-    input:focus-visible,
-    .back:focus-visible {
-      outline: 2px solid var(--primary-text);
-      outline-offset: 2px;
-    }
-
-    .step {
-      flex: none;
-      width: 38px;
-      height: 38px;
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      touch-action: manipulation;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-
-    .step:hover {
-      color: var(--text-main);
-    }
-
-    .opts {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      gap: 6px;
-    }
-
-    .opts button {
-      height: 36px;
-      padding: 0;
-    }
-
-    .wide output {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--primary-text);
-      text-align: right;
-    }
-
-    .track {
-      grid-column: 1 / -1;
-      min-width: 0;
-    }
-
-    /* 滑軌：僅限拖曳圓點，軌道不吃觸控並優先允許上下捲動 */
-    .track input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      display: block;
-      width: 100%;
-      height: 28px;
-      margin: 0;
-      background: transparent;
-      touch-action: pan-y;
-      pointer-events: none;
-    }
-
-    .track input[type="range"]::-webkit-slider-runnable-track {
-      height: 6px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--primary) var(--p), var(--track-rest) var(--p));
-      pointer-events: none;
-    }
-
-    .track input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      margin-top: -7px;
-      border-radius: 50%;
-      background: var(--primary);
-      border: 2.5px solid var(--card-bg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      cursor: grab;
-      pointer-events: auto;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-
-    .track input[type="range"]::-webkit-slider-thumb:active {
-      cursor: grabbing;
-      transform: scale(1.12);
-      box-shadow: 0 0 0 4px var(--primary-glow), 0 2px 6px rgba(0, 0, 0, 0.35);
-    }
-
-    .track input[type="range"]::-moz-range-track {
-      height: 6px;
-      border-radius: 999px;
-      background: var(--track-rest);
-      pointer-events: none;
-    }
-
-    .track input[type="range"]::-moz-range-progress {
-      height: 6px;
-      border-radius: 999px;
-      background: var(--primary);
-      pointer-events: none;
-    }
-
-    .track input[type="range"]::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--primary);
-      border: 2.5px solid var(--card-bg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      cursor: grab;
-      pointer-events: auto;
-    }
-
-    .line {
-      position: relative;
-      height: 30px;
-    }
-
-    .line button,
-    .line button:hover {
-      position: absolute;
-      top: 0;
-      transform: translateX(-50%);
-      height: 30px;
-      min-width: 38px;
-      padding: 0 4px;
-      border: 0;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-
-    .line button:hover {
-      color: var(--text-main);
-    }
-
-    .line button[aria-pressed="true"] {
-      color: var(--primary-text);
-      font-weight: 800;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .key {
-      text-align: right;
-      font-size: 1.65rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-      color: var(--primary-text);
-    }
-
-    #ratioRow .key {
-      color: var(--text-main);
-    }
-
-    .key small,
-    .stats small {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-left: 4px;
-      letter-spacing: 0;
-    }
-
-    .sub {
-      grid-column: 1 / -1;
-      margin: -4px 0 0;
-      text-align: right;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .wide .sub {
-      margin: 0;
-      text-align: left;
-    }
-
-    .sub.left {
-      text-align: left;
-      margin: 0;
-      padding: 0 0 10px;
-    }
-
-    .block .sub {
-      text-align: left;
-      margin: 6px 0 0;
-    }
-
-    #targetNote {
-      text-align: left;
-      margin: 0;
-      padding-bottom: 10px;
-    }
-
-    .gap {
-      font-weight: 700;
-      color: var(--c);
-    }
-
-    #clear {
-      display: block;
-      margin: 0 0 6px;
-    }
-
-    .block {
-      padding: 12px 0;
-      border-top: 1px solid var(--border);
-    }
-
-    .plot {
-      position: relative;
-      margin: 38px 0 8px;
-    }
-
-    .plot svg {
-      display: block;
-      width: 100%;
-      height: 76px;
-      overflow: visible;
-      touch-action: pan-y;
-    }
-
-    .plot path,
-    .plot line {
-      vector-effect: non-scaling-stroke;
-      fill: none;
-    }
-
-    #area {
-      fill: url(#fade);
-      stroke: none;
-    }
-
-    #sel {
-      stroke: var(--primary-text);
-      stroke-width: 2.2;
-    }
-
-    #alt {
-      stroke: var(--text-muted);
-      stroke-width: 1.2;
-      stroke-dasharray: 3 4;
-    }
-
-    #cursor {
-      stroke: var(--text-main);
-      stroke-width: 1;
-      opacity: 0.4;
-    }
-
-    .pt {
-      position: absolute;
-      transform: translateY(-100%);
-      pointer-events: none;
-      line-height: 1.25;
-      text-shadow: 0 0 4px var(--tint), 0 0 4px var(--tint), 0 0 8px var(--tint);
-    }
-
-    .pt span {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .pt b {
-      font-size: 1.18rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: var(--text-main);
-      white-space: nowrap;
-    }
-
-    .first {
-      left: 0;
-    }
-
-    .last {
-      right: 0;
-      text-align: right;
-      transform: none;
-    }
-
-    #chartNote {
-      margin: 0;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .list {
-      margin: 0;
-      border-top: 1px solid var(--border);
-      padding: 4px 0;
-    }
-
-    .list > div {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 9px 0;
-    }
-
-    .list dt {
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.88rem;
-    }
-
-    .list .hint,
-    .stats .hint {
-      display: block;
-      font-size: 0.74rem;
-      font-weight: 500;
-      line-height: 1.4;
-      color: var(--text-muted);
-      opacity: 0.85;
-    }
-
-    .list dd {
-      margin: 0;
-      font-size: 1.02rem;
-      font-weight: 800;
-      color: var(--text-main);
-      white-space: nowrap;
-    }
-
-    .stats {
-      display: grid;
-      gap: 10px;
-      margin: 0;
-      padding: 12px 0;
-      border-top: 1px solid var(--border);
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .stats > div {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background: var(--raise);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-    }
-
-    .stats dt {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .stats dd {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.02em;
-      overflow-wrap: anywhere;
-    }
-
-    .meter {
-      position: relative;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--border);
-      margin-top: 10px;
-    }
-
-    .fill {
-      position: absolute;
-      inset: 0 auto 0 0;
-      border-radius: 999px;
-      background: var(--c);
-      transition: width 0.2s ease;
-    }
-
-    .tick {
-      position: absolute;
-      top: -3px;
-      bottom: -3px;
-      width: 1.5px;
-      background: var(--text-muted);
-    }
-
-    .status {
-      color: var(--c);
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-right: 8px;
-    }
-
-    .scale {
-      position: relative;
-      height: 18px;
-      margin-top: 5px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .scale span {
-      position: absolute;
-      transform: translateX(-50%);
-    }
-
-    .drag {
-      position: relative;
-    }
-
-    .drag input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      position: absolute;
-      left: 0;
-      top: 50%;
-      width: 100%;
-      height: 36px;
-      margin: 4px 0 0;
-      transform: translateY(-50%);
-      opacity: 0;
-      cursor: ew-resize;
-      touch-action: pan-y;
-    }
-
-    .drag input[type="range"]::-webkit-slider-thumb {
-      width: 2px;
-      height: 36px;
-      margin: 0;
-    }
-
-    .drag input[type="range"]::-moz-range-thumb {
-      width: 2px;
-      height: 36px;
-    }
-
-    .drag input:disabled {
-      cursor: default;
-    }
-
-    .drag:focus-within .meter {
-      outline: 2px solid var(--primary-text);
-      outline-offset: 4px;
-    }
-
-    .drag:has(input:not(:focus-visible)) .meter {
-      outline: 0;
-    }
-
-    footer {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-      padding: 4px 2px;
-    }
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    header .back { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; flex-shrink: 0; }
+    header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+    header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+
+    .theme-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+    .theme-btn:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+
+    .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; min-width: 0; }
+
+    .row { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .row:first-child { border-top: 0; padding-top: 4px; }
+    .row.wide { grid-template-columns: 1fr auto; row-gap: 6px; padding: 12px 0 10px; }
+    .row:has(#pubOpts) { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0; }
+
+    .label { color: var(--muted); font-weight: 500; font-size: 0.88rem; }
+    .label small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--muted); }
+    .field { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+    .field input[type="number"] { flex: 1; width: 100%; min-width: 0; height: 38px; padding: 0 10px; font: 600 1rem var(--font); text-align: center; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; -moz-appearance: textfield; appearance: textfield; }
+    .field input[type="number"]:focus { outline: none; border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    button { font: 500 0.84rem var(--font); height: 34px; padding: 0 10px; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+    button:hover { border-color: var(--muted); }
+    button[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #ffffff; }
+
+    .step { flex: none; width: 38px; height: 38px; font-size: 1.15rem; color: var(--muted); touch-action: manipulation; user-select: none; }
+    .opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    .opts button { height: 36px; padding: 0; }
+    .wide output { font-size: 1.1rem; font-weight: 700; color: var(--accent); text-align: right; }
+    .track { grid-column: 1 / -1; min-width: 0; }
+
+    .track input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px; margin: 0; background: transparent; touch-action: pan-y; pointer-events: none; }
+    .track input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--accent-solid) var(--p), var(--track-rest) var(--p)); pointer-events: none; }
+    .track input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--accent-solid); border: 2.5px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,0.32); cursor: grab; pointer-events: auto; }
+    .track input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--track-rest); pointer-events: none; }
+    .track input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent-solid); pointer-events: none; }
+    .track input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-solid); border: 2.5px solid var(--card); cursor: grab; pointer-events: auto; }
+
+    .line { position: relative; height: 30px; }
+    .line button { position: absolute; top: 0; transform: translateX(-50%); height: 30px; min-width: 38px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font-size: 0.78rem; font-weight: 500; }
+    .line button[aria-pressed="true"] { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+    .key { text-align: right; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--accent); }
+    #ratioRow .key { color: var(--fg); }
+    .key small, .stats small { font-size: 0.76rem; font-weight: 500; color: var(--muted); margin-left: 4px; }
+    .sub { grid-column: 1 / -1; margin: -4px 0 0; text-align: right; font-size: 0.76rem; color: var(--muted); }
+    .wide .sub { margin: 0; text-align: left; }
+    .sub.left { text-align: left; margin: 0; padding: 0 0 10px; }
+    .block .sub { text-align: left; margin: 6px 0 0; }
+    #targetNote { text-align: left; margin: 0; padding-bottom: 10px; }
+    .gap { font-weight: 600; color: var(--c); }
+    #clear { display: block; margin: 0 0 6px; }
+    .block { padding: 12px 0; border-top: 1px solid var(--line); }
+
+    .plot { position: relative; margin: 38px 0 8px; }
+    .plot svg { display: block; width: 100%; height: 76px; overflow: visible; touch-action: pan-y; }
+    .plot path, .plot line { vector-effect: non-scaling-stroke; fill: none; }
+    #area { fill: url(#fade); stroke: none; }
+    #sel { stroke: var(--accent); stroke-width: 2.2; }
+    #alt { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 4; }
+    #cursor { stroke: var(--fg); stroke-width: 1; opacity: 0.45; }
+
+    .pt { position: absolute; transform: translateY(-100%); pointer-events: none; line-height: 1.25; }
+    .pt span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .pt b { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); white-space: nowrap; }
+    .first { left: 0; }
+    .last { right: 0; text-align: right; transform: none; }
+
+    #chartNote { margin: 0; font-size: 0.75rem; color: var(--muted); }
+    .list { margin: 0; border-top: 1px solid var(--line); padding: 4px 0; }
+    .list > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; }
+    .list dt { color: var(--muted); font-weight: 500; font-size: 0.86rem; }
+    .list .hint { display: block; font-size: 0.73rem; color: var(--muted); opacity: 0.85; }
+    .list dd { margin: 0; font-size: 1rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
+
+    .stats { display: grid; gap: 0; margin: 4px 0 10px; padding: 12px 0; border-top: 1px dashed var(--line-strong); border-bottom: 1px dashed var(--line-strong); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stats > div { display: flex; flex-direction: column; justify-content: space-between; background: transparent; border: 0; border-radius: 0; padding: 2px 10px; }
+    .stats > div:first-child { padding-left: 0; }
+    .stats > div:last-child { padding-right: 0; }
+    .stats > div + div { border-left: 1px dashed var(--line-strong); }
+    .stats dt { font-size: 0.74rem; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+    .stats dd { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--fg); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+    .meter { position: relative; height: 6px; border-radius: 999px; background: var(--line); margin-top: 10px; }
+    .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--c); transition: width 0.2s ease; }
+    .tick { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--muted); }
+    .status { color: var(--c); font-size: 0.8rem; font-weight: 600; margin-right: 8px; }
+    .scale { position: relative; height: 18px; margin-top: 5px; font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+    .scale span { position: absolute; transform: translateX(-50%); }
+    .drag { position: relative; }
+    .drag input[type="range"] { position: absolute; left: 0; top: 50%; width: 100%; height: 36px; transform: translateY(-50%); opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+    footer { font-size: 0.76rem; color: var(--muted); line-height: 1.6; padding: 4px 2px; }
 
     @media (orientation: landscape) and (min-width: 640px) {
-      main {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-      }
-
-      header,
-      footer {
-        grid-column: 1 / -1;
-      }
+      main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      header, footer { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -751,6 +269,7 @@
     <header>
       <div class="title">
         <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
+        <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
         <h1>可負擔房價試算</h1>
       </div>
       <button type="button" id="theme" class="theme-btn"></button>
@@ -762,11 +281,10 @@
           <label class="label" for="income">月收入<small>萬元</small></label>
           <div class="field">
             <button type="button" class="step" data-for="income" data-d="-0.5" aria-label="月收入減 0.5 萬">‹</button>
-            <input type="number" id="income" min="0" inputmode="decimal" step="any" value="10" />
+            <input type="number" id="income" min="0" inputmode="decimal" step="any" value="8" />
             <button type="button" class="step" data-for="income" data-d="0.5" aria-label="月收入加 0.5 萬">›</button>
           </div>
         </div>
-
         <div class="row wide">
           <label class="label" for="down">自備款</label>
           <output id="downOut"></output>
@@ -776,12 +294,10 @@
           </div>
           <p class="sub">單位：百萬元。拖曳圓點，或點選數字。</p>
         </div>
-
         <div class="row">
           <span class="label">貸款成數</span>
           <div class="opts" id="ltvOpts" role="group" aria-label="貸款成數"></div>
         </div>
-
         <div class="row wide">
           <label class="label" for="rate">貸款利率</label>
           <output id="rateOut"></output>
@@ -791,7 +307,6 @@
           </div>
           <p class="sub">單位：年利率 %。拖曳圓點，或點選數字。</p>
         </div>
-
         <div class="row">
           <span class="label">貸款年數</span>
           <div class="opts" id="yearOpts" role="group" aria-label="貸款年數"></div>
@@ -815,6 +330,38 @@
         <p class="sub" id="targetNote" aria-live="polite"></p>
         <button type="button" id="clear" hidden>清除想買總價</button>
       </section>
+
+      <section aria-label="租不如買？">
+        <div class="row" style="border:0;padding:0 0 8px;min-height:0;grid-template-columns:1fr auto">
+          <span class="label" style="color:var(--fg);font-weight:600">租不如買？</span>
+          <span class="sub" id="rentBaseNote" style="margin:0;grid-column:auto"></span>
+        </div>
+        <div class="row">
+          <label class="label" for="rent">每月房租<small>元</small></label>
+          <div class="field">
+            <button type="button" class="step" data-for="rent" data-d="-1000" aria-label="每月房租減 1000 元">‹</button>
+            <input type="number" id="rent" min="0" inputmode="numeric" step="500" value="25000" />
+            <button type="button" class="step" data-for="rent" data-d="1000" aria-label="每月房租加 1000 元">›</button>
+          </div>
+        </div>
+        <div class="block" id="rentRow">
+          <div class="row" style="border:0;padding:0;min-height:0">
+            <span class="label">等效可租年數</span>
+            <div class="key" style="color:var(--fg)"><span class="status" id="rentStatus"></span><span id="rentYears"></span></div>
+          </div>
+          <div class="drag">
+            <div class="meter" aria-hidden="true">
+              <div class="fill" id="rentFill"></div>
+              <i class="tick" style="left:33.33%"></i>
+              <i class="tick" style="left:50%"></i>
+            </div>
+            <input type="range" id="rentDrag" min="1" max="60" step="0.5" aria-label="拖曳可租年數，反推每月房租" />
+          </div>
+          <div class="scale" aria-hidden="true"><span style="left:33.33%">20年</span><span style="left:50%">30年</span></div>
+          <p class="sub" id="rentDragNote"></p>
+          <p class="sub">參考分級：20 年內買房較划算，超過 30 年租屋更有利（數字越高越綠色）。</p>
+        </div>
+      </section>
     </div>
 
     <div class="col">
@@ -824,14 +371,13 @@
           <div class="opts" id="modeOpts" role="group" aria-label="還款方式"></div>
         </div>
         <p class="sub left" id="modeNote"></p>
-
         <div class="block">
           <span class="label" id="payLabel">每月還款金額</span>
           <div class="plot">
             <svg id="svg" viewBox="0 0 200 76" preserveAspectRatio="none" role="img">
               <defs>
                 <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#14b8a6" stop-opacity=".28" />
+                  <stop offset="0" stop-color="#14b8a6" stop-opacity=".26" />
                   <stop offset="1" stop-color="#14b8a6" stop-opacity="0" />
                 </linearGradient>
               </defs>
@@ -845,14 +391,12 @@
           </div>
           <p id="chartNote"></p>
         </div>
-
         <dl class="list">
           <div><dt>房屋總價</dt><dd id="sPrice"></dd></div>
           <div><dt>貸款本利和<span class="hint">貸款本金＋總利息</span></dt><dd id="sRepay"></dd></div>
           <div><dt>總利息</dt><dd id="sInt"></dd></div>
           <div><dt>購屋總支出<span class="hint">自備款＋本利和，比總價多出總利息</span></dt><dd id="sAll"></dd></div>
         </dl>
-
         <div class="block" id="ratioRow">
           <div class="row" style="border:0;padding:0;min-height:0">
             <span class="label">占月收入</span>
@@ -898,6 +442,7 @@
   </main>
 
   <script>
+    document.addEventListener("touchstart", () => {}, { passive: true });
     const $ = id => document.getElementById(id);
     const state = { ltv: 0.7, years: 30, mode: 'annuity', pub: 30 };
     const nt = v => Math.round(v).toLocaleString('en-US');
@@ -928,10 +473,7 @@
           b.style.left = `calc(${f * 100}% + ${10 - f * 20}px)`;
           b.setAttribute('aria-label', text + ticks[2]);
         }
-        b.onclick = () => {
-          onPick(v);
-          render();
-        };
+        b.onclick = () => { onPick(v); render(); };
         $(id).appendChild(b);
       });
     }
@@ -1037,6 +579,50 @@
       $('innerUnit').innerHTML = fmt(innerUnit, '萬元');
       $('pingNote').textContent = `以${has ? '想買總價' : '可負擔房價'} ${wan(x.price)} 萬計算，坪數捨去至小數點下一位。`;
 
+      const INFLATION_RATE = 0.02, RENT_GROWTH_RATE = 0.02, PRICE_GROWTH_RATE = 0.03;
+      const nMonths = state.years * 12;
+      const monthlyInf = Math.pow(1 + INFLATION_RATE, 1 / 12) - 1;
+      let mortgagePV = 0;
+      for (let k = 1; k <= nMonths; k++) {
+        const p = nMonths > 1 ? x.first + (x.last - x.first) * (k - 1) / (nMonths - 1) : x.first;
+        mortgagePV += p / Math.pow(1 + monthlyInf, k);
+      }
+      const buyOutlayPV = (x.price - x.loan) + mortgagePV;
+      const houseEndPV = x.price * Math.pow((1 + PRICE_GROWTH_RATE) / (1 + INFLATION_RATE), state.years);
+      const houseRealGain = houseEndPV - x.price;
+      const netBuyCostPV = Math.max(0, buyOutlayPV - houseRealGain);
+      const realRentFactor = (1 + RENT_GROWTH_RATE) / (1 + INFLATION_RATE);
+      window.__rentModel = { netBuyCostPV, realRentFactor };
+
+      const rent = parseFloat($('rent').value);
+      const rentRow = $('rentRow');
+      const hasRent = rent > 0;
+      $('rentBaseNote').textContent = `總價 ${wan(x.price)} 萬｜通膨 2% · 租 +2% · 房 +3%`;
+      $('rentDrag').disabled = !hasRent;
+      if (!hasRent) {
+        $('rentYears').textContent = '—';
+        $('rentStatus').textContent = '請輸入每月房租';
+        $('rentFill').style.width = '0';
+        $('rentDragNote').textContent = '輸入每月房租即可試算考量通膨與漲幅後之等效可租年數。';
+        rentRow.style.setProperty('--c', 'var(--muted)');
+      } else {
+        const annualRent = rent * 12;
+        const yrs = Math.abs(realRentFactor - 1) < 1e-9
+          ? netBuyCostPV / annualRent
+          : (() => {
+              const inner = 1 + (netBuyCostPV * (realRentFactor - 1)) / annualRent;
+              return inner > 0 ? Math.log(inner) / Math.log(realRentFactor) : 60;
+            })();
+        const rPct = Math.min(yrs / 60 * 100, 100);
+        const [rt, rc] = yrs <= 20 ? ['買房較划算', 'bad'] : yrs <= 30 ? ['租買相當', 'warn'] : ['租屋較划算', 'good'];
+        $('rentYears').innerHTML = one(yrs) + '<small>年</small>';
+        $('rentStatus').textContent = rt;
+        rentRow.style.setProperty('--c', `var(--${rc})`);
+        $('rentFill').style.width = rPct + '%';
+        $('rentDrag').value = Math.min(60, Math.max(1, yrs));
+        $('rentDragNote').textContent = `購屋實質淨成本 ${wan(netBuyCostPV)} 萬（總支出現值 ${wan(buyOutlayPV)} 萬 − ${state.years}年實質增值 ${wan(houseRealGain)} 萬）；首年租金 ${wan(rent * 12)} 萬/年，拖曳進度條可反推月租。`;
+      }
+
       const row = $('ratioRow');
       const hasInc = income > 0;
       $('ratioDrag').disabled = !hasInc;
@@ -1046,7 +632,7 @@
         $('ratio').textContent = '—';
         $('status').textContent = '請輸入月收入';
         $('fill').style.width = '0';
-        return row.style.setProperty('--c', 'var(--text-muted)');
+        return row.style.setProperty('--c', 'var(--muted)');
       }
 
       const q = x.first / income;
@@ -1057,20 +643,25 @@
       row.style.setProperty('--c', `var(--${c})`);
       $('fill').style.width = pct + '%';
       $('ratioDrag').value = pct;
-      $('ratioDrag').setAttribute('aria-valuetext', `${(q * 100).toFixed(1)}%，總價 ${wan(x.price)} 萬`);
     }
 
-    $('clear').onclick = () => {
-      $('target').value = '';
-      render();
-      $('target').focus();
-    };
-
+    $('clear').onclick = () => { $('target').value = ''; render(); $('target').focus(); };
     $('ratioDrag').addEventListener('input', () => {
       const income = parseFloat($('income').value) * 1e4;
       if (!(income > 0)) return;
       const price = +$('ratioDrag').value / 100 * income / calc(1, state.ltv, +$('rate').value, state.years, state.mode).first;
       $('target').value = Math.max(0.5, Math.round(price / 5000) / 2);
+      render();
+    });
+    $('rentDrag').addEventListener('input', () => {
+      const y = +$('rentDrag').value;
+      if (!(y > 0) || !window.__rentModel) return;
+      const { netBuyCostPV, realRentFactor: r } = window.__rentModel;
+      const estAnnual = Math.abs(r - 1) < 1e-9
+        ? netBuyCostPV / y
+        : (netBuyCostPV * (r - 1)) / (Math.pow(r, y) - 1);
+      const estRent = Math.max(1000, Math.round(estAnnual / 12 / 500) * 500);
+      $('rent').value = estRent;
       render();
     });
 
@@ -1083,25 +674,16 @@
         render();
       };
       let wait, repeat;
-      const stop = () => {
-        clearTimeout(wait);
-        clearInterval(repeat);
-      };
+      const stop = () => { clearTimeout(wait); clearInterval(repeat); };
       b.addEventListener('pointerdown', e => {
         if (e.button) return;
-        stop();
-        go();
+        stop(); go();
         wait = setTimeout(() => repeat = setInterval(go, 80), 450);
       });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop));
-      b.addEventListener('click', e => {
-        if (e.detail === 0) go();
-      });
-      b.addEventListener('contextmenu', e => e.preventDefault());
     });
 
-    ['income', 'down', 'rate', 'target', 'unit'].forEach(id => $(id).addEventListener('input', render));
-
+    ['income', 'down', 'rate', 'target', 'unit', 'rent'].forEach(id => $(id).addEventListener('input', render));
     render();
   </script>
 </body>
