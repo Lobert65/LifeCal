@@ -1,7 +1,6 @@
 (function () {
   const STORAGE_KEY = 'mode';
 
-  // 偵測為關閉重開的新工作階段時，清空 localStorage
   try {
     if (!sessionStorage.getItem('__session_active')) {
       localStorage.clear();
@@ -28,7 +27,6 @@
     }
   }
 
-  // 於 <head> 立即套用，防止換頁閃爍
   applyMode(getPreferredMode());
 
   function initThemeUI() {
@@ -53,12 +51,10 @@
     initThemeUI();
   }
 
-  // 按瀏覽器「上一頁」從快取恢復時同步主題
   window.addEventListener('pageshow', function () {
     applyMode(getPreferredMode());
   });
 
-  // 尚未手動切換時，跟隨系統深淺色變化即時切換
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
       let saved = null;
