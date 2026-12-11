@@ -349,6 +349,10 @@
           <span class="label">月付上限<small>占月收入</small></span>
           <div class="opts" id="capOpts" role="group" aria-label="月付占收入上限"></div>
         </div>
+        <div class="row">
+          <span class="label">裝潢雜支<small>占房價・扣自備</small></span>
+          <div class="opts" id="renoOpts" role="group" aria-label="裝潢雜支"></div>
+        </div>
         <div class="row" aria-live="polite">
           <span class="label">可負擔房價</span>
           <div class="key" id="price"></div>
@@ -478,10 +482,6 @@
           <div class="opts" id="retOpts" role="group" aria-label="資金年報酬"></div>
         </div>
         <div class="row">
-          <span class="label">裝潢雜支<small>占房價</small></span>
-          <div class="opts" id="renoOpts" role="group" aria-label="裝潢雜支"></div>
-        </div>
-        <div class="row">
           <span class="label">房地合一稅<small>期末出售估算</small></span>
           <div class="opts" id="cgtOpts" role="group" aria-label="房地合一稅"></div>
         </div>
@@ -489,11 +489,11 @@
           <div><dt>買房淨成本<span class="hint">含裝潢雜支、稅費與合一稅，扣期末賣房折現</span></dt><dd id="buyPV"></dd></div>
           <div><dt>租屋總成本<span class="hint">同一期間房租，折為現值</span></dt><dd id="rentPV"></dd></div>
         </dl>
-        <details><summary>計算假設</summary><p id="assumpNote">假設：房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進交易費 2%、賣出交易費 5%。計入房地合一稅時，依持有年數套用 45%（2 年內）、35%（逾 2～5 年）、20%（逾 5～10 年）、15%（逾 10 年）估算帳面獲利稅負（未計自住 400 萬免稅額與重購退稅）。未計寬限期。漲幅與報酬為假設值，並非預測。</p></details>
+        <details><summary>計算假設</summary><p>假設：裝潢雜支先從自備款扣除，剩餘自備款作頭期款；房租年漲 2%、持有稅費與修繕每年為房價 0.5%、買進交易費 2%、賣出交易費 5%。計入房地合一稅時，依持有年數套用 45%（2 年內）、35%（逾 2～5 年）、20%（逾 5～10 年）、15%（逾 10 年）估算帳面獲利稅負（未計自住 400 萬免稅額與重購退稅）。未計寬限期。漲幅與報酬為假設值，並非預測。</p></details>
       </section>
     </div>
 
-    <footer>可負擔房價取「自備款上限」與「月收入上限」兩者較低者。自備款上限＝自備款 ÷（1 − 貸款成數上限）；月收入上限＝自備款＋月付上限可貸金額（本金攤還以第一期計）。貸款金額＝總價 − 自備款，且不超過總價 × 成數上限。實際使用坪數＝權狀坪數（不含車位）×（1 − 公設比）。可負擔房價未預留仲介費、稅費與裝潢；未計寬限期。實際成數、利率與年期以銀行核貸為準。預設數字僅為範例。</footer>
+    <footer>可負擔房價取「自備款上限」與「月收入上限」兩者較低者（皆已考量裝潢雜支占用自備款）。自備款上限＝自備款 ÷（1 − 貸款成數上限 ＋ 裝潢雜支比例）；月收入上限＝（自備款 ＋ 月付上限可貸金額）÷（1 ＋ 裝潢雜支比例）。貸款金額＝總價 −（自備款 − 總價 × 裝潢雜支比例），且不超過總價 × 成數上限。實際使用坪數＝權狀坪數（不含車位）×（1 − 公設比）。未計寬限期。實際成數、利率與年期以銀行核貸為準。預設數字僅為範例。</footer>
     <button type="button" id="reset">恢復預設值</button>
   </main>
   <nav class="bar" aria-label="目前結果">
@@ -505,7 +505,7 @@
   <script>
     document.addEventListener("touchstart", () => {}, { passive: true });
     const $ = id => document.getElementById(id);
-    const state = { ltv: 0.7, years: 30, mode: 'annuity', pub: 30, cap: 1 / 3, hold: 30, growth: 1, ret: 2, reno: 5, cgt: 1 };
+    const state = { ltv: 0.7, years: 30, mode: 'annuity', pub: 30, cap: 1 / 3, reno: 5, hold: 30, growth: 1, ret: 2, cgt: 1 };
     const BUY_COST = 0.02, SELL_COST = 0.05, HOLD_COST = 0.005, RENT_GROWTH = 0.02;
     let afford = 0;
     const nt = v => Math.round(v).toLocaleString('en-US');
@@ -525,10 +525,17 @@
       return { price, loan, first: p + loan * r, last: p * (1 + r), interest: loan * r * (n + 1) / 2 };
     }
 
-    // 先用自備款，不足部分才貸款，且不超過成數上限
-    const loanFor = (price, down) => Math.min(price * state.ltv, Math.max(0, price - down));
-    // loanFor 的反函數：給定貸款金額，回推總價
-    const priceFor = (loan, down) => Math.max(down + loan, loan / state.ltv);
+    // 裝潢雜支先從自備款扣除，剩餘自備款作為頭期款；貸款不超過總價 * 成數上限
+    const renoFor = price => price * (state.reno / 100);
+    const downEquityFor = (price, down) => Math.max(0, down - renoFor(price));
+    const loanFor = (price, down) => Math.min(price * state.ltv, Math.max(0, price - downEquityFor(price, down)));
+    // loanFor 的反函數：給定貸款金額與自備款，回推總價
+    const priceFor = (loan, down) => {
+      const r = state.reno / 100;
+      const byEquity = (down + loan) / (1 + r);
+      const byLtv = loan / state.ltv;
+      return Math.max(byEquity, byLtv);
+    };
     // 每貸 1 元的第一期月付
     const payPerLoan = () => calc(1, 1, last.rateNum, state.years, state.mode).first;
 
@@ -540,11 +547,12 @@
       return 0.15;
     }
 
-    function rentVsBuy(x, rate) {
+    function rentVsBuy(x, rate, down) {
       const g = state.growth / 100, ret = state.ret / 100, N = state.hold * 12, n = state.years * 12;
       const d = Math.pow(1 + ret, 1 / 12) - 1, r = rate / 100 / 12;
-      const renoCost = x.price * (state.reno / 100);
-      let cost = (x.price - x.loan) + x.price * BUY_COST + renoCost;
+      const renoCost = renoFor(x.price);
+      const downEq = downEquityFor(x.price, down);
+      let cost = downEq + renoCost + x.price * BUY_COST;
       let balance = x.loan, unitRent = 0;
       for (let k = 1; k <= N; k++) {
         const df = Math.pow(1 + d, -k);
@@ -607,10 +615,10 @@
     group('pubOpts', [10, 15, 20, 30, 35, 40].map(v => [v, v + '%']), v => state.pub = v);
     group('modeOpts', [['annuity', '本利攤還'], ['principal', '本金攤還']], v => state.mode = v);
     group('capOpts', [[1 / 3, '1/3'], [0.4, '40%'], [0.5, '50%']], v => state.cap = v);
+    group('renoOpts', [0, 5, 10, 15].map(v => [v, v + '%']), v => state.reno = v);
     group('holdOpts', [2, 5, 10, 20, 30].map(v => [v, v + ' 年']), v => state.hold = v);
     group('growthOpts', [-1, 0, 1, 2, 3].map(v => [v, v + '%']), v => state.growth = v);
     group('retOpts', [2, 4, 6].map(v => [v, v + '%']), v => state.ret = v);
-    group('renoOpts', [0, 5, 10, 15].map(v => [v, v + '%']), v => state.reno = v);
     group('cgtOpts', [[1, '計入'], [0, '不計']], v => state.cgt = v);
 
     let shown;
@@ -664,9 +672,10 @@
       $('rate').value = rate;
       const income = parseFloat($('income').value) * 1e4;
       const down = last.downNum * 1e4;
+      const r = state.reno / 100;
       const hasInc = income > 0;
-      const byDown = down / (1 - state.ltv);
-      const byIncome = hasInc ? down + income * state.cap / payPerLoan() : Infinity;
+      const byDown = down / (1 - state.ltv + r);
+      const byIncome = hasInc ? (down + income * state.cap / payPerLoan()) / (1 + r) : Infinity;
       afford = Math.floor(Math.min(byDown, byIncome) / 1000 + 1e-6) * 1000; // 捨去至 0.1 萬，各處顯示一致
       const target = parseFloat($('target').value) * 1e4;
       const has = target > 0;
@@ -685,25 +694,31 @@
       mark('modeOpts', state.mode);
       mark('pubOpts', state.pub);
       mark('capOpts', state.cap);
+      mark('renoOpts', state.reno);
       mark('holdOpts', state.hold);
       mark('growthOpts', state.growth);
       mark('retOpts', state.ret);
-      mark('renoOpts', state.reno);
       mark('cgtOpts', state.cgt);
 
       $('price').innerHTML = wan(afford) + '<small>萬元</small>';
       const aLoan = loanFor(afford, down);
+      const aReno = renoFor(afford);
+      const aEq = downEquityFor(afford, down);
       const why = !hasInc ? '未填月收入，僅依自備款估算，尚未確認還款能力。'
         : byIncome < byDown ? `受月收入限制（只看自備款為 ${wan(byDown)} 萬）。`
         : `受自備款限制（只看月收入為 ${wan(byIncome)} 萬）。`;
-      $('priceNote').textContent = `自備款 ${wan(down)} 萬＋貸款 ${wan(aLoan)} 萬（${(aLoan / afford * 10).toFixed(1)} 成）。${why}`;
+      const renoText = aReno > 0 ? `（頭期 ${wan(aEq)} 萬＋裝潢雜支 ${wan(aReno)} 萬）` : '';
+      $('priceNote').textContent = `自備款 ${wan(down)} 萬${renoText}＋貸款 ${wan(aLoan)} 萬（${(aLoan / afford * 10).toFixed(1)} 成）。${why}`;
       $('clear').hidden = !$('target').value;
 
       if (has) {
-        const need = target - x.loan;
-        const diff = Math.round((down - need) / 1000) * 1000;
+        const tReno = renoFor(target);
+        const tEq = Math.max(0, target - x.loan);
+        const totalCashNeed = tEq + tReno;
+        const diff = Math.round((down - totalCashNeed) / 1000) * 1000;
         const [text, c] = diff < 0 ? [`自備款還差 ${wan(-diff)} 萬`, 'bad'] : diff > 0 ? [`自備款剩 ${wan(diff)} 萬`, 'good'] : ['自備款剛好足夠', 'good'];
-        $('targetNote').innerHTML = `需自備 ${wan(need)} 萬、貸款 ${wan(x.loan)} 萬　<span class="gap" style="--c:var(--${c})">${text}</span>`;
+        const detail = tReno > 0 ? `頭期 ${wan(tEq)} 萬＋裝潢雜支 ${wan(tReno)} 萬` : `自備 ${wan(tEq)} 萬`;
+        $('targetNote').innerHTML = `需${detail}、貸款 ${wan(x.loan)} 萬　<span class="gap" style="--c:var(--${c})">${text}</span>`;
       } else {
         $('targetNote').textContent = '填入後，下方月付金、占比與坪數改用此總價計算；留空則用可負擔房價。';
       }
@@ -737,7 +752,7 @@
         ? `以${has ? '想買總價' : '可負擔房價'} ${wan(x.price)} 萬${park ? `扣除車位 ${wan(park)} 萬` : ''}計算，坪數捨去至小數點下一位。`
         : '車位總價不可大於或等於房屋總價。';
 
-      const m = rentVsBuy(x, rate);
+      const m = rentVsBuy(x, rate, down);
       const rent = parseFloat($('rent').value);
       const free = m.breakEven <= 0;
       const taxPct = (cgtRate(state.hold) * 100).toFixed(0);
@@ -823,7 +838,7 @@
     }));
 
     // 記住上次輸入（僅存在本機瀏覽器）
-    const KEY = 'house-calc-v2';
+    const KEY = 'house-calc-v3';
     const FIELDS = ['income', 'downNum', 'rateNum', 'target', 'unit', 'park', 'rent'];
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
