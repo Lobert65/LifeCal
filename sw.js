@@ -1,7 +1,6 @@
-const CACHE = "quick-start-v5";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "可負擔房價試算.html"];
+const CACHE = "quick-start-v6";
+const FILES = ["./", "index.html", "theme.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "財富階梯.html", "可負擔房價試算.html"];
 
-// 逐一快取，某個檔案抓不到也不影響其他檔案
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)
     .then(c => Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: "no-cache" })))))
@@ -14,7 +13,6 @@ self.addEventListener("activate", e => {
     .then(() => self.clients.claim()));
 });
 
-// 有網路就拿最新版，沒網路才用快取
 self.addEventListener("fetch", e => {
   const req = e.request;
   const url = new URL(req.url);
