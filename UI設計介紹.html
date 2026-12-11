@@ -4,7 +4,7 @@
   <script src="theme.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>UI 設計風格介紹</title>
+  <title>UI 設計規範</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0b6e8f" />
   <link rel="icon" href="icon-192.png" />
@@ -249,6 +249,34 @@
       .bento-grid { grid-template-columns: 1fr; }
       .panel { padding: 16px; }
     }
+
+    * { box-sizing: border-box; }
+    .bento-card p + p { margin-top: 8px; }
+    .bento-card ul { margin: 0; padding-left: 1.1em; font-size: 0.83rem; line-height: 1.7; color: var(--muted); }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .sw { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.76rem; color: var(--muted); }
+    .sw i { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid var(--line-strong); }
+    .sw b { display: block; color: var(--fg); font-weight: 600; }
+    .row { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .label { color: var(--muted); font-weight: 500; font-size: 0.88rem; }
+    .label small { display: block; font-size: 0.74rem; }
+    .field { display: flex; gap: 6px; min-width: 0; }
+    .field input { flex: 1; width: 100%; min-width: 0; height: 38px; text-align: center; font: 600 1rem var(--font); color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; -moz-appearance: textfield; appearance: textfield; }
+    .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .step, .opts button, .copy { font: 500 0.84rem var(--font); color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .step { flex: none; width: 38px; height: 38px; font-size: 1.15rem; color: var(--muted); }
+    .opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    .opts button { height: 36px; }
+    .opts button[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+    .verdict { padding-top: 12px; border-top: 1px solid var(--line); font-size: 1.5rem; font-weight: 700; color: var(--buy); }
+    .note { margin: 0; font-size: 0.76rem; color: var(--muted); }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .head h2 { margin: 0; }
+    .copy { height: 34px; padding: 0 14px; flex: none; }
+    pre { margin: 0; max-height: 360px; overflow: auto; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--raise); color: var(--fg-body); font: 0.78rem/1.7 ui-monospace, Menlo, "Noto Sans TC", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .lead.last { margin: 0; }
+    :root { --buy: #fb923c; --rent: #60a5fa; }
+    :root[data-mode="light"] { --buy: #c2410c; --rent: #1d4ed8; }
   </style>
 </head>
 <body>
@@ -257,47 +285,228 @@
       <div class="title">
         <a href="首頁更新系統.html" class="back" aria-label="返回快速更新工具"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
         <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
-        <h1>UI 設計風格介紹</h1>
+        <h1>UI 設計規範</h1>
       </div>
       <button type="button" id="theme" class="theme-btn"></button>
     </header>
 
     <section class="panel">
-      <h2>UI 設計風格分析：Linear 風格極簡深色 × Fintech 金融科技便當盒</h2>
-      <p class="lead">
-        本網站的視覺語言結合了 <strong>Linear 風格極簡介面（Linear-inspired Minimalism）</strong> 與 <strong>現代 Fintech 金融試算便當盒（Bento Grid Utility）</strong>，並依瀏覽器偏好自動切換深淺雙主題。
-      </p>
-
+      <h2>設計風格：極簡深色 × 金融便當盒</h2>
+      <p class="lead">本網站融合兩種風格：<strong>Linear 式極簡介面</strong>讓畫面安靜，<strong>金融科技便當盒（Bento Grid）</strong>把資訊分格擺好。深淺兩種主題，預設跟隨瀏覽器偏好，也能手動切換。</p>
       <div class="bento-grid">
         <article class="bento-card">
-          <h3>1. 色彩與表面層次（Surface &amp; Palette）</h3>
-          <p>
-            深色模式以極低明度黑曜石色階（#08090a 畫布、#101113 卡片、#18191d 抬升元件、#222429 細線邊框）堆疊空間層次；淺色模式則採高對比冷灰白（#f4f6f9／#ffffff）。主強調色選用沉穩的金融青綠（#2dd4bf／#0f766e），雷達圖綜合分數以琥珀金（#f59e0b）跳色凸顯核心指標。
-          </p>
+          <h3>1. 色彩與層次</h3>
+          <p>深色模式用接近黑色的層次區分畫布、卡片與輸入元件，再以細線分隔。淺色模式改用冷灰與白。</p>
+          <p>主色是沉穩的青綠色。雷達圖的綜合分數用琥珀色，讓重點跳出來。</p>
         </article>
-
         <article class="bento-card">
-          <h3>2. 銳利字體與數據視覺（Crisp Typography）</h3>
-          <p>
-            載入 Plus Jakarta Sans 與 Noto Sans TC（400–700 字重），停用系統偽粗體（font-synthesis: none）並全面採用 tabular-nums 等寬數字，搭配極細折線面積圖、對數刻度財富數線、反向色彩進度條與五維雷達圖，維持高密度財務資訊的可讀性與銳利度。
-          </p>
+          <h3>2. 字體與數據圖表</h3>
+          <p>英數使用 Plus Jakarta Sans，中文使用 Noto Sans TC。數字一律等寬，上下對齊、方便比較。</p>
+          <p>圖表包含還款走勢圖、財富階梯、比例進度條與五維雷達圖，資訊多也容易讀。</p>
         </article>
-
         <article class="bento-card">
-          <h3>3. 手機與桌面觸控回饋（Micro-Interactions）</h3>
-          <p>
-            首頁連結卡片與財富階梯 Lv 方塊具備即時的懸停浮起（translateY / translateX）與點按縮放回饋（scale(0.98) + 強調色光暈），滑軌則採「僅圓點觸控、軌道交給頁面上下捲動」的設計，兼顧手機單手滑動與精準操作。
-          </p>
+          <h3>3. 觸控回饋</h3>
+          <p>首頁卡片與財富階梯的等級方塊，滑過時會浮起，點按時會微縮並發光。</p>
+          <p>滑桿只有圓點能拖曳，手指滑過軌道時頁面照常捲動，單手操作不易誤觸。</p>
         </article>
-
         <article class="bento-card">
-          <h3>4. 隱藏式管理架構（Zero-Clutter Surface）</h3>
-          <p>
-            前台不顯示後台與風格分析入口，僅透過長按首頁標題 0.8 秒輸入密碼進入快速更新工具，保持計算器使用體驗的純淨與專注。
-          </p>
+          <h3>4. 隱藏式管理入口</h3>
+          <p>前台看不到後台與本頁的入口，畫面只留計算工具。</p>
+          <p>長按首頁標題 0.8 秒並輸入密碼，即可進入快速更新工具。</p>
         </article>
       </div>
     </section>
+
+    <section class="panel">
+      <h2>人生計算器設計規範</h2>
+      <p class="lead">視覺沿用 <strong>Linear 風格極簡介面</strong>與<strong>金融試算卡片</strong>。以「可負擔房價試算」為範本，三個原則依序是：<strong>數字不能錯、答案一眼看到、畫面保持簡練</strong>。</p>
+      <div class="bento-grid">
+        <article class="bento-card"><h3>1. 版面</h3><ul><li>手機直向單欄；橫向且寬 ≥640px 雙欄</li><li>一個主題一張卡片，各有標題</li><li>順序：條件 → 答案 → 延伸分析 → 公式</li><li>長頁面用底部列固定顯示重點結果</li></ul></article>
+        <article class="bento-card"><h3>2. 操作</h3><ul><li>數字可打字，也可用 ‹ › 調整（可長按）</li><li>固定選項用分段按鈕</li><li>滑桿只有圓點接受觸控，軌道讓頁面捲動</li><li>即時更新、記住輸入、可恢復預設值</li></ul></article>
+        <article class="bento-card"><h3>3. 簡練</h3><ul><li>結論只用文字顏色與字級</li><li>不加外框、膠囊標籤、整塊底色</li><li>二選一用兩色，相關數字維持原色</li><li>次要假設收合，說明盡量一句</li></ul></article>
+        <article class="bento-card"><h3>4. 數值正確</h3><ul><li>超出範圍時沿用有效值並告知</li><li>計算不先捨去，顯示才取位</li><li>上限類數字無條件捨去</li><li>反推功能和正向公式一致</li></ul></article>
+        <article class="bento-card"><h3>5. 財務邏輯</h3><ul><li>負擔能力同看資金與收入</li><li>方案比較計入殘值與機會成本</li><li>達標時間納入儲蓄率與報酬率</li><li>假設可調整，並標明不是預測</li></ul></article>
+        <article class="bento-card"><h3>6. 預設值</h3><ul><li>用台灣最新統計，優先中位數</li><li>註明來源、年度、個人或家戶</li><li>查不到就標示為示範值</li><li>法規與利率交付前重新查證</li></ul></article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>色彩</h2>
+      <p class="lead">一律使用 CSS 變數，切換主題即可看到兩套顏色。</p>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section class="panel">
+      <h2>元件範例</h2>
+      <div class="row">
+        <label class="label" for="demo">每月房租<small>元</small></label>
+        <div class="field">
+          <button type="button" class="step" data-d="-1000" aria-label="減 1000 元">‹</button>
+          <input type="number" id="demo" value="25000" inputmode="numeric" />
+          <button type="button" class="step" data-d="1000" aria-label="加 1000 元">›</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label">結論配色</span>
+        <div class="opts" id="demoOpts" role="group" aria-label="結論配色">
+          <button type="button" data-t="買房較划算" data-c="buy" aria-pressed="true">買房</button>
+          <button type="button" data-t="租屋較划算" data-c="rent" aria-pressed="false">租屋</button>
+          <button type="button" data-t="租買相當" data-c="warn" aria-pressed="false">相當</button>
+        </div>
+      </div>
+      <div class="verdict" id="verdict" aria-live="polite">買房較划算</div>
+      <p class="note">示範樣式用，不做租買計算。</p>
+    </section>
+
+    <section class="panel">
+      <div class="head"><h2>新頁面 Prompt</h2><button type="button" class="copy" data-copy="p1">複製</button></div>
+      <p class="lead">先填「頁面需求」四項，再整段貼給 AI；一併附上可負擔房價試算.html 效果更好。</p>
+      <pre id="p1">你是台灣在地的前端設計師兼財務規劃顧問。請依下列規範，製作「人生計算器」網站的新頁面。
+
+【頁面需求】（使用前請填寫）
+- 頁面名稱：＿＿
+- 要回答的問題（一句話）：＿＿
+- 輸入項目與單位：＿＿
+- 要顯示的結果：＿＿
+
+【檔案與架構】
+- 單一 HTML 檔，lang=&quot;zh-Hant-TW&quot;，繁體中文台灣用語。
+- &lt;head&gt; 第一行 &lt;script src=&quot;theme.js&quot;&gt;&lt;/script&gt;；沿用 manifest.webmanifest、icon-192.png、apple-touch-icon.png。
+- 頁首：返回鈕（連到 index.html）、26px 圖示、h1、主題鈕 &lt;button id=&quot;theme&quot; class=&quot;theme-btn&quot;&gt;。
+- 字體：Plus Jakarta Sans + Noto Sans TC（400–700）；font-synthesis:none；font-variant-numeric:tabular-nums。
+
+【色彩變數】只用變數，不寫死色碼；深淺兩套都要能讀。
+:root {
+  color-scheme: dark;
+  --bg: #08090a;
+  --card: #101113;
+  --raise: #18191d;
+  --hover: #1f2228;
+  --fg: #eef0f2;
+  --fg-body: #cbd5e1;
+  --muted: #8a8f98;
+  --line: #222429;
+  --line-strong: #32363f;
+  --accent: #2dd4bf;
+  --accent-solid: #0f766e;
+  --accent-mid: #0d9488;
+  --accent-tint: rgba(20, 184, 166, 0.1);
+  --accent-tint-border: rgba(20, 184, 166, 0.35);
+  --accent-glow: rgba(20, 184, 166, 0.28);
+  --score-jump: #f59e0b;
+  --track-rest: #2a2d34;
+  --good: #4cb782;
+  --warn: #f2c94c;
+  --bad: #eb5757;
+  --bad-glow: rgba(235, 87, 87, 0.25);
+  --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);
+  --radar-bg: #15171c;
+  --radar-stroke: #2e323b;
+  --radar-fill: rgba(45, 212, 191, 0.2);
+  --radius: 16px;
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+  --font: &quot;Plus Jakarta Sans&quot;, &quot;Noto Sans TC&quot;, &quot;PingFang TC&quot;, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root[data-mode=&quot;light&quot;] {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --raise: #f8fafc;
+  --hover: #f1f5f9;
+  --fg: #0f172a;
+  --fg-body: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --accent: #0f766e;
+  --accent-solid: #0f766e;
+  --accent-mid: #14b8a6;
+  --accent-tint: #f0fdfa;
+  --accent-tint-border: #99f6e4;
+  --accent-glow: rgba(15, 118, 110, 0.22);
+  --score-jump: #d97706;
+  --track-rest: #cbd5e1;
+  --good: #1e7f52;
+  --warn: #8f6400;
+  --bad: #c43535;
+  --bad-glow: rgba(220, 38, 38, 0.2);
+  --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  --radar-bg: #f8fafc;
+  --radar-stroke: #cbd5e1;
+  --radar-fill: rgba(15, 118, 110, 0.18);
+  --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+}
+:root { --buy: #fb923c; --rent: #60a5fa; }
+:root[data-mode=&quot;light&quot;] { --buy: #c2410c; --rent: #1d4ed8; }
+
+【版面】
+- 手機直向優先，單欄；橫向且寬度 ≥640px 改雙欄；主體最大寬 1060px；不得左右捲動。
+- 每個主題一個 &lt;section&gt; 卡片：圓角 16px、1px var(--line) 邊框、內距 16px 20px、區塊間距 18px。
+- 每張卡片有 h2 標題（0.98rem／700）。
+- 順序依使用者思考流程：輸入條件 → 主要答案 → 延伸分析 → 假設與公式。
+- 欄位列：左側 80px 標籤（單位用 &lt;small&gt; 放第二行），右側控制項，列間 1px 分隔線。
+
+【元件】
+- 數字輸入：‹ 輸入框 ›，按鈕 38px、可長按連發；每一步要有實際意義（例：總價 50 萬、房租 1,000 元）。
+- 固定選項：等寬分段按鈕（高 36px），選中為 var(--accent-solid) 底白字。
+- 連續數值：滑桿＋快速選項，且保留直接打字；滑桿只有圓點接受觸控，軌道讓頁面捲動。
+- 主要答案：1.5–1.6rem／700，下方一行灰字說明由什麼組成、受什麼限制。
+- 明細：左名稱＋灰色小註、右數值。
+- 次要假設：收在 &lt;details&gt;。
+- 長頁面：底部固定列顯示最重要的 2–3 個結果。
+- 頁尾：寫出公式、未計入項目、「預設數字僅為範例」；提供「恢復預設值」。
+
+【簡練原則】
+- 結論只用文字顏色與字級強調，不加外框、膠囊標籤、整塊底色，也不把顏色擴散到相關數字。
+- 一個結論配一種顏色。二選一用兩色（例：買房 var(--buy)、租屋 var(--rent)），相當用 var(--warn)。
+- 好壞分級才用 var(--good)／var(--warn)／var(--bad)；顏色之外一定有文字說明。
+- 說明文字能一句就一句。
+
+【數值正確性】（最優先）
+- 任何操作順序都不得出現 NaN、Infinity、undefined、除以零。
+- 輸入超出範圍時沿用上一個有效值，並以文字告知目前用哪個值計算。
+- 全程用未四捨五入的數值計算，只在顯示時取位；同一數字在各處顯示一致。
+- 「上限、可負擔」類數字一律無條件捨去。
+- 同一規則只寫一個函式；拖曳反推必須是正向公式的反函數，結果不可跳動。
+- 單位全頁一致（金額用萬元，月付、房租用元）。
+
+【財務邏輯】
+- 負擔能力同時檢查資金與收入，取較低者。
+- 比較兩個方案時用同一期間、折為現值，計入期末資產殘值、未還貸款、機會成本與持有費用。
+- 達標時間要有儲蓄率與報酬率，不可假設薪水全部存下。
+- 利率、漲幅、報酬等假設要讓使用者可調整，並標示為假設而非預測。
+- 優惠利率若只適用部分期間，必須註明。
+
+【預設值】
+- 取台灣最新統計，優先用中位數；先上網查證，不憑記憶。
+- 列出每個預設值的來源與資料年度；分清楚個人或家戶。
+- 查不到可靠資料就明說是示範值或判斷值。
+- 相關法規（房貸成數、稅率、補助）查現行版本。
+
+【互動】
+- 輸入即時更新，不需按「計算」。
+- 聚焦數字框時全選；鍵盤可操作所有按鈕。
+- 用 localStorage 記住輸入，讀寫包 try/catch；沒有儲存也能正常顯示。
+
+【交付前檢查】
+1. 用獨立程式驗算預設值的結果。
+2. 瀏覽器隨機操作數百次，比對數值，確認沒有錯誤訊息。
+3. 手機（390px）與橫向、深色與淺色各看一次畫面。
+4. 回報：改了什麼、哪些行為和原本不同、哪些沒測到。
+</pre>
+    </section>
+
+    <section class="panel">
+      <div class="head"><h2>修改舊頁面 Prompt</h2><button type="button" class="copy" data-copy="p2">複製</button></div>
+      <p class="lead">搭配上方規範使用，兩段一起貼上。</p>
+      <pre id="p2">請依「人生計算器」設計規範修改附上的頁面。
+1. 先審核：每個輸入值、預設值、公式是否正確，用程式驗算後列出問題與嚴重程度。
+2. 等我指定要改哪幾項再動手。
+3. 只改指定項目；若有其他會造成數值錯誤的問題，一併修正並說明。
+4. 維持簡練，不新增裝飾性外框或色塊。
+5. 完成後驗算、隨機操作測試，回傳完整 HTML。</pre>
+    </section>
+
   </main>
   <script>
     (function () {
@@ -322,6 +531,48 @@
         var next = document.documentElement.dataset.mode === "light" ? "dark" : "light";
         apply(next);
         try { sessionStorage.setItem(KEY, next); } catch (e) {}
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      var NAMES = [["--bg", "畫布"], ["--card", "卡片"], ["--raise", "輸入元件"], ["--line", "分隔線"], ["--fg", "主要文字"], ["--muted", "次要文字"], ["--accent", "強調"], ["--accent-solid", "選中按鈕"], ["--good", "良好"], ["--warn", "注意"], ["--bad", "警示"], ["--buy", "買房"], ["--rent", "租屋"]];
+      var box = document.getElementById("swatches");
+      function paint() {
+        var cs = getComputedStyle(document.documentElement);
+        box.innerHTML = NAMES.map(function (n) {
+          return '<div class="sw"><i style="background:var(' + n[0] + ')"></i><span><b>' + n[1] + '</b>' + cs.getPropertyValue(n[0]).trim() + '</span></div>';
+        }).join("");
+      }
+      paint();
+      new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
+
+      var demo = document.getElementById("demo");
+      document.querySelectorAll(".step").forEach(function (b) {
+        b.addEventListener("click", function () { demo.value = Math.max(0, (parseFloat(demo.value) || 0) + Number(b.dataset.d)); });
+      });
+      var opts = document.querySelectorAll("#demoOpts button"), verdict = document.getElementById("verdict");
+      opts.forEach(function (b) {
+        b.addEventListener("click", function () {
+          opts.forEach(function (o) { o.setAttribute("aria-pressed", o === b); });
+          verdict.textContent = b.dataset.t;
+          verdict.style.color = "var(--" + b.dataset.c + ")";
+        });
+      });
+
+      document.querySelectorAll(".copy").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var el = document.getElementById(b.dataset.copy);
+          function done(t) { b.textContent = t; setTimeout(function () { b.textContent = "複製"; }, 1800); }
+          function fallback() {
+            var r = document.createRange(); r.selectNodeContents(el);
+            var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+            var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+            done(ok ? "已複製" : "已選取，請手動複製");
+          }
+          if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(function () { done("已複製"); }, fallback);
+          else fallback();
+        });
       });
     })();
   </script>
