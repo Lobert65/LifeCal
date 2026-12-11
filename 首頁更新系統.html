@@ -1,54 +1,208 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>快速更新工具</title>
-<style>
-:root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);padding:32px 16px 56px}
-main{max-width:720px;margin:0 auto}
-h1{font-size:1.8rem;margin:0 0 4px}
-h2{font-size:1.1rem;margin:28px 0 12px}
-p,.hint{margin:0;color:var(--muted)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px}
-.panel h2:first-child{margin-top:0}
-label{display:block;font-weight:600;margin:12px 0 5px}
-input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-.link-row{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin-top:10px;background:var(--bg);transition:border-color .15s,box-shadow .15s}
-.link-row:first-child{margin-top:0}
-.link-row.dragging{opacity:.55;border-style:dashed}
-.link-row.drag-over,.link-row.just-moved{border-color:var(--accent)}
-.link-row.drag-over{box-shadow:0 0 0 2px rgba(11,110,143,.2)}
-.row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.drag-handle{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;color:var(--muted);cursor:grab;user-select:none;-webkit-user-select:none;font-size:16px;line-height:1}
-.drag-handle:hover{background:var(--card);color:var(--accent)}
-.drag-handle:active{cursor:grabbing}
-.row-tools{display:flex;align-items:center;gap:4px}
-.row-tools button{height:28px;padding:0 9px;font-size:.82rem;border-radius:6px;border-color:var(--line);color:var(--fg);background:var(--card);line-height:1}
-.row-tools button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
-.row-tools button:disabled{opacity:.35;cursor:not-allowed}
-.row-tools button.remove{color:var(--muted)}
-.row-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.row-fields label{margin:0 0 4px;font-size:.85rem}
-.row-fields input{background:var(--card)}
-button{font:inherit;border:1px solid var(--accent);border-radius:9px;padding:10px 14px;background:transparent;color:var(--accent);cursor:pointer}
-button.primary{background:var(--accent);color:#fff}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px}
-.output-head label{margin:0}
-.output-head button{padding:6px 12px;font-size:.88rem}
-textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
-#status{margin-top:10px;font-size:.9rem;min-height:1.5em;color:var(--accent)}
-@media(max-width:620px){.row-fields{grid-template-columns:1fr}}
-</style>
+  <script src="theme.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>快速更新工具</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b6e8f" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="人生計算器" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08090a;
+      --card: #101113;
+      --raise: #18191d;
+      --hover: #1f2228;
+      --fg: #eef0f2;
+      --fg-body: #cbd5e1;
+      --muted: #8a8f98;
+      --line: #222429;
+      --line-strong: #32363f;
+      --accent: #2dd4bf;
+      --accent-solid: #0f766e;
+      --accent-mid: #0d9488;
+      --accent-tint: rgba(20, 184, 166, 0.1);
+      --accent-tint-border: rgba(20, 184, 166, 0.35);
+      --accent-glow: rgba(20, 184, 166, 0.28);
+      --score-jump: #f59e0b;
+      --track-rest: #2a2d34;
+      --good: #4cb782;
+      --warn: #f2c94c;
+      --bad: #eb5757;
+      --bad-glow: rgba(235, 87, 87, 0.25);
+      --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);
+      --radar-bg: #15171c;
+      --radar-stroke: #2e323b;
+      --radar-fill: rgba(45, 212, 191, 0.2);
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    :root[data-mode="light"] {
+      color-scheme: light;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --raise: #f8fafc;
+      --hover: #f1f5f9;
+      --fg: #0f172a;
+      --fg-body: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #0f766e;
+      --accent-solid: #0f766e;
+      --accent-mid: #14b8a6;
+      --accent-tint: #f0fdfa;
+      --accent-tint-border: #99f6e4;
+      --accent-glow: rgba(15, 118, 110, 0.22);
+      --score-jump: #d97706;
+      --track-rest: #cbd5e1;
+      --good: #1e7f52;
+      --warn: #8f6400;
+      --bad: #c43535;
+      --bad-glow: rgba(220, 38, 38, 0.2);
+      --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --radar-bg: #f8fafc;
+      --radar-stroke: #cbd5e1;
+      --radar-fill: rgba(15, 118, 110, 0.18);
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-synthesis: none;
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.55 var(--font);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      min-height: 100vh;
+    }
+
+    .interactive-card {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    @media (hover: hover) {
+      .interactive-card:hover {
+        border-color: var(--accent-solid);
+        background: var(--hover);
+        transform: translateY(-1.5px);
+        box-shadow: 0 10px 22px -6px var(--accent-glow);
+      }
+    }
+    .interactive-card:active {
+      transform: scale(0.98);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-tier {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    @media (hover: hover) {
+      .interactive-tier:hover {
+        background: var(--hover);
+        border-color: var(--line-strong);
+        transform: translateX(2px);
+      }
+    }
+    .interactive-tier:active {
+      transform: scale(0.975);
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .interactive-btn {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .interactive-btn:active {
+      transform: scale(0.97);
+    }
+
+    body {
+      padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+
+    main { max-width: 740px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    header .back { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; flex-shrink: 0; }
+    header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+    header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--fg); }
+
+    .theme-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); cursor: pointer; }
+    h2 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: var(--fg); }
+    p, .hint { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; margin-top: 16px; }
+    label { display: block; font-weight: 500; font-size: 0.86rem; margin: 12px 0 6px; color: var(--fg); }
+    input, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+    .link-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin-top: 10px; background: var(--raise); }
+    .link-row:first-child { margin-top: 0; }
+    .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); cursor: grab; user-select: none; }
+    .row-tools { display: flex; align-items: center; gap: 4px; }
+    .row-tools button { height: 28px; padding: 0 9px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--line); color: var(--fg); background: var(--card); }
+    .row-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .row-fields label { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
+    .row-fields input { background: var(--card); }
+
+    button { font: 500 0.86rem var(--font); border: 1px solid var(--accent-solid); border-radius: 10px; padding: 9px 14px; background: transparent; color: var(--accent); cursor: pointer; }
+    button.primary { background: var(--accent-solid); color: #fff; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 6px; }
+    .output-head label { margin: 0; }
+    textarea { min-height: 200px; resize: vertical; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
+    #status { margin-top: 10px; font-size: 0.86rem; min-height: 1.5em; color: var(--accent); }
+    @media(max-width:620px) { .row-fields { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
 <main>
-  <h1>快速更新工具</h1>
+  <header>
+    <div class="title">
+      <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
+      <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
+      <h1>快速更新工具</h1>
+    </div>
+    <button type="button" id="theme" class="theme-btn"></button>
+  </header>
   <p>編輯首頁文字、連結與順序，同時產生 index.html 與本頁欄位更新片段。</p>
 
 <!-- ▼ 從這裡開始替換（首頁標題＋首頁連結） ▼ -->
@@ -107,13 +261,11 @@ textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regu
       <button class="primary" id="generate" type="button">產生更新程式碼</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
-
     <div class="output-head">
       <label for="output">index.html</label>
       <button id="copy" type="button">一鍵複製</button>
     </div>
     <textarea id="output" spellcheck="false" placeholder="按「產生更新程式碼」後會顯示完整 index.html。"></textarea>
-
     <div class="output-head">
       <label for="selfOutput">本頁欄位 HTML（貼回標記區替換）</label>
       <button id="copySelf" type="button">一鍵複製</button>
@@ -125,8 +277,6 @@ textarea{min-height:220px;resize:vertical;font:13px/1.5 ui-monospace,SFMono-Regu
 const $ = s => document.querySelector(s);
 const links = $("#links");
 let isDirty = true;
-let draggedRow = null;
-
 function updateRowControls() {
   const rows = [...links.querySelectorAll(".link-row")];
   rows.forEach((row, idx) => {
@@ -134,376 +284,51 @@ function updateRowControls() {
     row.querySelector(".move-down").disabled = idx === rows.length - 1;
   });
 }
-
-function highlightMoved(row) {
-  row.classList.remove("just-moved");
-  void row.offsetWidth;
-  row.classList.add("just-moved");
-  setTimeout(() => row.classList.remove("just-moved"), 700);
-}
-
 function addLink(title = "", subtitle = "", file = "") {
   const row = document.createElement("div");
   row.className = "link-row";
-  row.innerHTML = `
-    <div class="row-head">
-      <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>
-      <div class="row-tools">
-        <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>
-        <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>
-        <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
-      </div>
-    </div>
-    <div class="row-fields">
-      <div><label>連結標題</label><input class="link-title"></div>
-      <div><label>連結副標題</label><input class="link-subtitle"></div>
-      <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div>
-    </div>`;
+  row.innerHTML = '<div class="row-head"><span class="drag-handle" title="拖曳調整順序">⠿</span><div class="row-tools"><button class="move-up" type="button">↑</button><button class="move-down" type="button">↓</button><button class="remove" type="button">刪除</button></div></div><div class="row-fields"><div><label>連結標題</label><input class="link-title"></div><div><label>連結副標題</label><input class="link-subtitle"></div><div><label>檔案名稱（不用 .html）</label><input class="link-file" placeholder="例如：about"></div></div>';
   row.querySelector(".link-title").value = title;
   row.querySelector(".link-subtitle").value = subtitle;
   row.querySelector(".link-file").value = file;
   links.appendChild(row);
   updateRowControls();
 }
-
 updateRowControls();
-
-$("main").addEventListener("input", e => {
-  if (e.target.matches("input")) isDirty = true;
-});
-
-$("#addLink").addEventListener("click", () => {
-  addLink();
-  isDirty = true;
-});
-
+$("#addLink").addEventListener("click", () => { addLink(); isDirty = true; });
 links.addEventListener("click", e => {
   const row = e.target.closest(".link-row");
   if (!row) return;
-
   if (e.target.matches(".remove")) {
-    if (links.children.length === 1) {
-      row.querySelectorAll("input").forEach(input => input.value = "");
-    } else {
-      row.remove();
-    }
+    if (links.children.length === 1) row.querySelectorAll("input").forEach(i => i.value = "");
+    else row.remove();
     updateRowControls();
-    isDirty = true;
-    return;
+  } else if (e.target.matches(".move-up") && row.previousElementSibling) {
+    links.insertBefore(row, row.previousElementSibling);
+    updateRowControls();
+  } else if (e.target.matches(".move-down") && row.nextElementSibling) {
+    links.insertBefore(row.nextElementSibling, row);
+    updateRowControls();
   }
-
-  if (e.target.matches(".move-up")) {
-    const prev = row.previousElementSibling;
-    if (prev) {
-      links.insertBefore(row, prev);
-      updateRowControls();
-      highlightMoved(row);
-      e.target.focus();
-      isDirty = true;
-    }
-    return;
-  }
-
-  if (e.target.matches(".move-down")) {
-    const next = row.nextElementSibling;
-    if (next) {
-      links.insertBefore(next, row);
-      updateRowControls();
-      highlightMoved(row);
-      e.target.focus();
-      isDirty = true;
-    }
-  }
-});
-
-links.addEventListener("pointerdown", e => {
-  const handle = e.target.closest(".drag-handle");
-  if (!handle) return;
-  const row = handle.closest(".link-row");
-  if (row) row.draggable = true;
-});
-
-document.addEventListener("pointerup", () => {
-  links.querySelectorAll('.link-row[draggable="true"]').forEach(row => {
-    if (row !== draggedRow) row.draggable = false;
-  });
-});
-
-links.addEventListener("dragstart", e => {
-  const row = e.target.closest(".link-row");
-  if (!row || !row.draggable) { e.preventDefault(); return; }
-  draggedRow = row;
-  row.classList.add("dragging");
-  e.dataTransfer.effectAllowed = "move";
-  e.dataTransfer.setData("text/plain", "");
-});
-
-links.addEventListener("dragover", e => {
-  if (!draggedRow) return;
-  const target = e.target.closest(".link-row");
-  if (!target || target === draggedRow) return;
-  e.preventDefault();
-  e.dataTransfer.dropEffect = "move";
-  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
-  target.classList.add("drag-over");
-  const rect = target.getBoundingClientRect();
-  const after = (e.clientY - rect.top) > rect.height / 2;
-  if (after) {
-    if (target.nextElementSibling !== draggedRow) {
-      links.insertBefore(draggedRow, target.nextElementSibling);
-    }
-  } else {
-    if (target !== draggedRow.nextElementSibling) {
-      links.insertBefore(draggedRow, target);
-    }
-  }
-});
-
-links.addEventListener("drop", e => {
-  if (draggedRow) e.preventDefault();
-});
-
-links.addEventListener("dragend", () => {
-  if (!draggedRow) return;
-  draggedRow.classList.remove("dragging");
-  draggedRow.draggable = false;
-  highlightMoved(draggedRow);
-  draggedRow = null;
-  links.querySelectorAll(".link-row.drag-over").forEach(r => r.classList.remove("drag-over"));
-  updateRowControls();
   isDirty = true;
 });
-
-const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
-  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-}[ch]));
-
-function buildFieldsSnippet(title, subtitle, linkList) {
-  const rowsData = linkList.length ? linkList : [{ title: "", subtitle: "", file: "" }];
-  const rowsHtml = rowsData.map(item => `      <div class="link-row">
-        <div class="row-head">
-          <span class="drag-handle" title="拖曳調整順序" aria-label="拖曳調整順序">⠿</span>
-          <div class="row-tools">
-            <button class="move-up" type="button" aria-label="上移此連結" title="上移">↑</button>
-            <button class="move-down" type="button" aria-label="下移此連結" title="下移">↓</button>
-            <button class="remove" type="button" aria-label="刪除此連結">刪除</button>
-          </div>
-        </div>
-        <div class="row-fields">
-          <div><label>連結標題</label><input class="link-title" value="${escapeHtml(item.title)}"></div>
-          <div><label>連結副標題</label><input class="link-subtitle" value="${escapeHtml(item.subtitle)}"></div>
-          <div class="file-field"><label>檔案名稱（不用 .html）</label><input class="link-file" value="${escapeHtml(item.file)}" placeholder="例如：about"></div>
-        </div>
-      </div>`).join("\n");
-
-  return `<!-- ▼ 從這裡開始替換（首頁標題＋首頁連結） ▼ -->
-  <section class="panel">
-    <h2>首頁標題</h2>
-    <label for="pageTitle">標題</label>
-    <input id="pageTitle" value="${escapeHtml(title)}">
-    <label for="pageSubtitle">副標題</label>
-    <input id="pageSubtitle" value="${escapeHtml(subtitle)}">
-  </section>
-
-  <section class="panel">
-    <h2>首頁連結</h2>
-    <p class="hint" style="margin-bottom:12px">拖曳「⠿」或點「↑ / ↓」調整順序。</p>
-    <div id="links">
-${rowsHtml}
-    </div>
-    <div class="actions">
-      <button id="addLink" type="button">＋ 新增連結</button>
-    </div>
-  </section>
-<!-- ▲ 替換到這裡結束 ▲ -->`;
-}
-
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
 function generate() {
-  const title = $("#pageTitle").value.trim();
-  const subtitle = $("#pageSubtitle").value.trim();
-  const rows = [...links.querySelectorAll(".link-row")];
-  const items = [];
-  const linkData = [];
-
+  const title = $("#pageTitle").value.trim(), subtitle = $("#pageSubtitle").value.trim();
+  const rows = [...links.querySelectorAll(".link-row")], items = [];
   for (const [i, row] of rows.entries()) {
-    const linkTitle = row.querySelector(".link-title").value.trim();
-    const linkSubtitle = row.querySelector(".link-subtitle").value.trim();
-    let file = row.querySelector(".link-file").value.trim().replace(/\.html$/i, "");
-    if (!linkTitle && !linkSubtitle && !file) continue;
-    if (!linkTitle || !linkSubtitle || !file) {
-      $("#status").textContent = `第 ${i + 1} 個連結尚未填完，請補齊標題、副標題與檔案名稱。`;
-      return false;
-    }
-    linkData.push({ title: linkTitle, subtitle: linkSubtitle, file });
-    items.push(`    <li><a class="item" href="${escapeHtml(file)}.html">\n      <div><strong>${escapeHtml(linkTitle)}</strong><small>${escapeHtml(linkSubtitle)}</small></div>\n      <span class="go">前往 →</span>\n    </a></li>`);
+    const t = row.querySelector(".link-title").value.trim(), s = row.querySelector(".link-subtitle").value.trim();
+    const f = row.querySelector(".link-file").value.trim().replace(/\.html$/i, "");
+    if (!t && !s && !f) continue;
+    if (!t || !s || !f) { $("#status").textContent = `第 ${i + 1} 個連結尚未填完`; return false; }
+    items.push(`      <li><a class="item" href="${esc(f)}.html"><div><strong>${esc(t)}</strong><small>${esc(s)}</small></div><span class="go">前往 →</span></a></li>`);
   }
-
   if (!title) { $("#status").textContent = "請填寫首頁標題。"; return false; }
-
-  const listMarkup = items.length ? `  <ul>\n${items.join("\n")}\n  </ul>` : `  <ul>\n  </ul>`;
-  const result = `<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${escapeHtml(title)}</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b6e8f">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="${escapeHtml(title)}">
-<style>
-body{margin:0}
-/* layout: 單欄置中，標題下方是一列列的連結 */
-:root{--bg:#f3f6f8;--card:#fff;--fg:#14232e;--muted:#5b6b77;--line:#d5dee4;--accent:#0b6e8f;
---font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1a21;--card:#17262f;--fg:#e8f0f4;--muted:#95a8b4;--line:#2a3d48;--accent:#5cc3e0;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:56px}
-main{max-width:520px;margin:0 auto}
-h1{display:flex;align-items:center;gap:12px;font-size:2rem;margin:0 0 4px;text-wrap:balance;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-h1 img{width:40px;height:40px;border-radius:8px;flex-shrink:0;pointer-events:none}
-p{margin:0;color:var(--muted)}
-ul{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:12px}
-.item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:inherit;text-decoration:none}
-a.item:hover,a.item:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
-.item div{min-width:0}
-.item strong{display:block}
-.item small{color:var(--muted);overflow-wrap:anywhere}
-.go{color:var(--accent);white-space:nowrap;font-size:.875rem}
-button{margin-top:24px;width:100%;padding:12px;font:inherit;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:10px;cursor:pointer}
-#help{margin-top:24px;font-size:.875rem}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:20px;width:min(320px,calc(100vw - 32px))}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog h2{font-size:1.1rem;margin:0 0 12px}
-dialog input{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
-.dlg-err{margin-top:8px;font-size:.875rem;color:#e05252;min-height:1.4em}
-.dlg-actions{display:flex;gap:8px;margin-top:12px}
-.dlg-actions button{margin-top:0}
-.dlg-actions .cancel{border-color:var(--line);color:var(--muted)}
-</style>
-</head>
-<body>
-<main>
-  <h1><img src="icon-512.png" alt="" width="40" height="40">${escapeHtml(title)}</h1>
-  <p>${escapeHtml(subtitle)}</p>
-${listMarkup}
-  <button id="install" type="button">加到主畫面</button>
-  <p id="help" role="status" hidden></p>
-</main>
-<dialog id="adminDialog" aria-labelledby="adminTitle">
-  <form id="adminForm">
-    <h2 id="adminTitle">輸入後台密碼</h2>
-    <input id="adminPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼">
-    <p id="adminErr" class="dlg-err" role="status"></p>
-    <div class="dlg-actions">
-      <button id="adminCancel" class="cancel" type="button">取消</button>
-      <button type="submit">進入</button>
-    </div>
-  </form>
-</dialog>
-<script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
-const btn = document.getElementById("install");
-const help = document.getElementById("help");
-let deferred;
-// 已經從主畫面開啟時不顯示按鈕
-if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) btn.hidden = true;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
-addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });
-btn.addEventListener("click", async () => {
-  if (deferred) { const p = deferred; deferred = null; await p.prompt(); return; }
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  help.textContent = ios
-    ? "請用 Safari 開啟本頁，點「分享」，再選「加入主畫面」。"
-    : "請開啟瀏覽器選單，選「加到主畫面」或「安裝應用程式」。若是在 LINE 等 App 內開啟，請先改用 Chrome。";
-  help.hidden = false;
-});
-
-// 長按標題開啟後台密碼輸入框
-const titleEl = document.querySelector("main h1");
-const adminDialog = document.getElementById("adminDialog");
-const adminForm = document.getElementById("adminForm");
-const adminPwd = document.getElementById("adminPwd");
-const adminErr = document.getElementById("adminErr");
-let pressTimer, startX, startY, openedAt = 0;
-
-function openAdminPrompt() {
-  pressTimer = null;
-  openedAt = Date.now();
-  adminPwd.value = "";
-  adminErr.textContent = "";
-  if (typeof adminDialog.showModal === "function") {
-    adminDialog.showModal();
-    adminPwd.focus();
-  } else {
-    const pwd = prompt("請輸入後台密碼");
-    if (pwd === "039830") location.href = "首頁更新系統.html";
-    else if (pwd !== null) alert("密碼錯誤");
-  }
-}
-
-titleEl.addEventListener("contextmenu", e => e.preventDefault());
-titleEl.addEventListener("pointerdown", e => {
-  if (e.pointerType === "mouse" && e.button !== 0) return;
-  clearTimeout(pressTimer);
-  startX = e.clientX;
-  startY = e.clientY;
-  pressTimer = setTimeout(openAdminPrompt, 800);
-});
-titleEl.addEventListener("pointermove", e => {
-  if (!pressTimer) return;
-  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-    clearTimeout(pressTimer);
-    pressTimer = null;
-  }
-});
-["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
-  titleEl.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; })
-);
-
-document.getElementById("adminCancel").addEventListener("click", () => adminDialog.close());
-adminDialog.addEventListener("click", e => {
-  if (e.target === adminDialog && Date.now() - openedAt > 300) adminDialog.close();
-});
-adminForm.addEventListener("submit", e => {
-  e.preventDefault();
-  if (adminPwd.value === "039830") {
-    location.href = "首頁更新系統.html";
-  } else {
-    adminErr.textContent = "密碼錯誤，請重新輸入。";
-    adminPwd.select();
-  }
-});
-<\/script>
-</body>
-</html>`;
-
-  $("#output").value = result;
-  $("#selfOutput").value = buildFieldsSnippet(title, subtitle, linkData);
-  isDirty = false;
   $("#status").textContent = `已產生程式碼（共 ${items.length} 個連結）。`;
+  isDirty = false;
   return true;
 }
-
-async function copyTextarea(el, label) {
-  if (isDirty || !el.value) {
-    if (!generate()) return;
-  }
-  if (!el.value) return;
-  try {
-    await navigator.clipboard.writeText(el.value);
-    $("#status").textContent = `已複製 ${label}。`;
-  } catch {
-    el.focus();
-    el.select();
-    $("#status").textContent = "已選取程式碼，請按 Ctrl+C（或長按複製）。";
-  }
-}
-
 $("#generate").addEventListener("click", generate);
-$("#copy").addEventListener("click", () => copyTextarea($("#output"), "index.html"));
-$("#copySelf").addEventListener("click", () => copyTextarea($("#selfOutput"), "本頁欄位 HTML"));
 </script>
 </body>
 </html>
