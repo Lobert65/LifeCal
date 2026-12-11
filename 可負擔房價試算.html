@@ -276,6 +276,12 @@
     #barRatio { color: var(--c); }
     body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     html { scroll-padding-bottom: 80px; }
+    :root { --buy: #fb923c; --rent: #60a5fa; }
+    :root[data-mode="light"] { --buy: #c2410c; --rent: #1d4ed8; }
+    #rentRow { border: 1.5px solid var(--c); }
+    #rentStatus { display: inline-block; margin: 0; padding: 3px 12px; border-radius: 999px; border: 1.5px solid var(--c); font-size: 0.9rem; }
+    #buyPV { color: var(--buy); }
+    #rentPV { color: var(--rent); }
   </style>
 </head>
 <body>
@@ -714,8 +720,8 @@
       let verdict = '請輸入每月房租', color = 'muted';
       if (rent > 0) {
         const gap = rent * m.unitRent - m.cost;
-        [verdict, color] = free || gap > rent * m.unitRent * 0.05 ? ['買房較划算', 'accent']
-          : gap < -rent * m.unitRent * 0.05 ? ['租屋較划算', 'accent'] : ['租買相當', 'warn'];
+        [verdict, color] = free || gap > rent * m.unitRent * 0.05 ? ['買房較划算', 'buy']
+          : gap < -rent * m.unitRent * 0.05 ? ['租屋較划算', 'rent'] : ['租買相當', 'warn'];
       }
       $('rentStatus').textContent = verdict;
       $('rentRow').style.setProperty('--c', `var(--${color})`);
