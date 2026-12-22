@@ -14,8 +14,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
   <style>
     :root {
       color-scheme: dark;
@@ -481,6 +479,30 @@
     .custom-pin.water { background: #0284c7; color: #fff; }
     .custom-pin.trash { background: #ea580c; color: #fff; }
 
+    /* 圖資切換列 */
+    .basemap-switch {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow);
+    }
+    .basemap-btn {
+      height: 30px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font: 600 0.78rem var(--font);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .basemap-btn:hover { color: var(--fg); }
+    .basemap-btn[aria-pressed="true"] { background: var(--accent-solid); color: #fff; }
+
     .user-dot {
       width: 16px;
       height: 16px;
@@ -565,7 +587,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script>
     (function () {
       // 北北基桃範圍限制
@@ -625,7 +646,6 @@
       let userMarker = null;
       let userCircle = null;
       let selectedId = null;
-      const markersById = new Map();
       const DATA_CACHE_KEY = "lifecal-places-cache-v1";
       const OVERPASS_CACHE_KEY = "lifecal-overpass-cache-v1";
       const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -655,11 +675,42 @@
         keepBuffer: 2
       });
       nlscLayer.addTo(map);
-      L.control.layers({ "國土測繪圖資": nlscLayer, "OpenStreetMap": osmLayer }, null, { position: "topright" }).addTo(map);
 
-      const markersLayer = L.markerClusterGroup
-        ? L.markerClusterGroup({ chunkedLoading: true, chunkInterval: 100, chunkDelay: 25, removeOutsideVisibleBounds: true, disableClusteringAtZoom: 17 }).addTo(map)
-        : L.layerGroup().addTo(map);
+      // 自訂圖資切換列（取代 Leaflet 預設的圖層按鈕）
+      const BASEMAPS = [
+        { label: "國土測繪", layer: nlscLayer },
+        { label: "OSM", layer: osmLayer }
+      ];
+      const basemapControl = L.control({ position: "topright" });
+      basemapControl.onAdd = () => {
+        const box = L.DomUtil.create("div", "basemap-switch");
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", "切換地圖圖資");
+        const buttons = BASEMAPS.map(({ label, layer }) => {
+          const btn = L.DomUtil.create("button", "basemap-btn", box);
+          btn.type = "button";
+          btn.textContent = label;
+          btn.setAttribute("aria-pressed", String(map.hasLayer(layer)));
+          btn.addEventListener("click", () => {
+            BASEMAPS.forEach(item => map.removeLayer(item.layer));
+            map.addLayer(layer);
+            buttons.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+          });
+          return btn;
+        });
+        L.DomEvent.disableClickPropagation(box);
+        L.DomEvent.disableScrollPropagation(box);
+        return box;
+      };
+      basemapControl.addTo(map);
+
+      // 不做聚合：遠距離顯示小圓點，放大到 PIN_ZOOM 以上顯示圖示
+      const PIN_ZOOM = 16;
+      const dotRenderer = L.canvas({ padding: 0.5, tolerance: 6 });
+      const markersLayer = L.layerGroup().addTo(map);
+      const placePopup = L.popup({ offset: [0, -6] });
+      let visibleItems = [];
+      let drawnDotRadius = null;
 
       function haversineMeters(lat1, lng1, lat2, lng2) {
         const R = 6371000;
@@ -724,6 +775,55 @@
           .sort((a, b) => a.dist - b.dist);
       }
 
+      function openPlacePopup(p) {
+        const typeLabel = p.type === "water" ? "💧 公用飲水機" : "🗑 行人垃圾桶";
+        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+        const popupHtml = `
+          <div>
+            <span class="type-pill ${p.type}">${typeLabel}</span>
+            <div class="popup-title">${esc(p.name)}</div>
+            <div class="popup-sub">${esc(p.city || "北北基桃")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
+            <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
+            <a class="popup-report" href="${reportLink(p)}" target="_blank" rel="noopener noreferrer">回報已撤除／位置有誤</a>
+          </div>
+        `;
+        placePopup.setLatLng([p.lat, p.lng]).setContent(popupHtml).openOn(map);
+      }
+
+      function createMarker(p, dotRadius) {
+        const marker = dotRadius
+          ? L.circleMarker([p.lat, p.lng], {
+              renderer: dotRenderer,
+              radius: dotRadius,
+              color: "#fff",
+              weight: 1,
+              fillColor: p.type === "water" ? "#0284c7" : "#ea580c",
+              fillOpacity: 0.95,
+              bubblingMouseEvents: false
+            })
+          : L.marker([p.lat, p.lng], { icon: createPinIcon(p.type) });
+        marker.on("click", () => {
+          selectedId = p.id;
+          highlightListSelection();
+          openPlacePopup(p);
+        });
+        return marker;
+      }
+
+      function drawMarkers(force) {
+        const zoom = map.getZoom();
+        const dotRadius = zoom >= PIN_ZOOM ? 0 : zoom >= 15 ? 6 : zoom >= 13 ? 4.5 : 3;
+        // 圓點不需隨平移重畫；圖示只畫目前畫面內的點位
+        if (!force && dotRadius && dotRadius === drawnDotRadius) return;
+        drawnDotRadius = dotRadius;
+        markersLayer.clearLayers();
+        const bounds = dotRadius ? null : map.getBounds().pad(0.2);
+        visibleItems.forEach(p => {
+          if (bounds && !bounds.contains([p.lat, p.lng])) return;
+          markersLayer.addLayer(createMarker(p, dotRadius));
+        });
+      }
+
       function renderAll() {
         const items = getFilteredSortedPlaces();
         const waterTotal = items.filter(p => p.type === "water").length;
@@ -732,33 +832,12 @@
         document.getElementById("trashCount").textContent = trashTotal;
         document.getElementById("totalBadge").textContent = `${items.length} 筆`;
 
-        markersLayer.clearLayers();
-        markersById.clear();
-
-        items.forEach(p => {
-          const typeLabel = p.type === "water" ? "💧 公用飲水機" : "🗑 行人垃圾桶";
-          const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
-          const popupHtml = `
-            <div>
-              <span class="type-pill ${p.type}">${typeLabel}</span>
-              <div class="popup-title">${esc(p.name)}</div>
-              <div class="popup-sub">${esc(p.city || "北北基桃")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
-              <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
-              <a class="popup-report" href="${reportLink(p)}" target="_blank" rel="noopener noreferrer">回報已撤除／位置有誤</a>
-            </div>
-          `;
-          const marker = L.marker([p.lat, p.lng], { icon: createPinIcon(p.type) })
-            .bindPopup(popupHtml)
-            .addTo(markersLayer);
-          marker.on("click", () => {
-            selectedId = p.id;
-            highlightListSelection();
-          });
-          markersById.set(p.id, marker);
-        });
-
+        visibleItems = items;
+        drawMarkers(true);
         renderList(items.slice(0, 60));
       }
+
+      map.on("moveend", () => drawMarkers(false));
 
       function highlightListSelection() {
         document.querySelectorAll(".place-item").forEach(el => {
@@ -794,10 +873,10 @@
             const id = btn.dataset.id;
             selectedId = id;
             highlightListSelection();
-            const marker = markersById.get(id);
-            if (marker) {
-              map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: true });
-              marker.openPopup();
+            const place = items.find(p => p.id === id);
+            if (place) {
+              map.setView([place.lat, place.lng], Math.max(map.getZoom(), PIN_ZOOM), { animate: true });
+              openPlacePopup(place);
             }
           });
         });
@@ -996,6 +1075,7 @@
             }).addTo(map).bindPopup("您的目前位置");
             userCircle = L.circle([latitude, longitude], {
               radius: 1500,
+              interactive: false,
               color: "#2dd4bf",
               weight: 1,
               fillColor: "#2dd4bf",
