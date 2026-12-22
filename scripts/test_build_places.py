@@ -143,6 +143,31 @@ class BuildPlacesTests(unittest.TestCase):
         self.assertIn("direct place records", message)
         request.assert_called_once_with(api_url)
 
+    def test_resource_discovery_accepts_taipei_download_url_fields(self):
+        payload = {
+            "result": {
+                "results": [{
+                    "resource_name": "CSV",
+                    "resource_download_url": "https://data.taipei/download?id=abc",
+                }]
+            }
+        }
+        self.assertEqual(
+            build_places.resource_urls(payload),
+            ["https://data.taipei/download?id=abc"],
+        )
+
+    def test_detail_html_resource_download_links_without_extensions_are_supported(self):
+        content = b"""
+        <html><body>
+          <a href="/dataset/resource/download?id=main">CSV download</a>
+          <a href="/dataset/detail?id=another">another dataset</a>
+          <a href="https://evil.example/data.csv">external file</a>
+        </body></html>
+        """
+        links = build_places.html_resource_urls(content, "https://data.taipei/dataset/detail?id=test")
+        self.assertEqual(links, ["https://data.taipei/dataset/resource/download?id=main"])
+
     def test_confirmed_source_ids_and_disabled_adapters_are_configured(self):
         config = build_places.load_config()
         sources = {source["id"]: source for source in config["sources"]}

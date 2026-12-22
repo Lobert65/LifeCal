@@ -298,17 +298,31 @@ def request_bytes(url: str, *, data: bytes | None = None, retries: int = 3, time
 
 def resource_urls(payload: Any, base_url: str = "") -> list[str]:
     found: list[str] = []
-    url_keys = {"url", "downloadurl", "resourceurl", "fileurl", "download"}
+    url_keys = {
+        "url", "download", "downloadurl", "resourceurl", "fileurl",
+        "resourcedownloadurl", "downloadlink", "filedownloadurl",
+        "檔案下載連結", "資料下載網址", "資料下載連結", "下載網址", "下載連結",
+    }
+
+    def trusted_url(value: str) -> str | None:
+        candidate = urllib.parse.urljoin(base_url, value.strip())
+        parsed = urllib.parse.urlparse(candidate)
+        host = (parsed.hostname or "").lower()
+        trusted = host == "data.taipei" or host.endswith(".data.taipei") or host.endswith(".gov.tw")
+        if parsed.scheme == "https" and trusted:
+            return candidate
+        return None
 
     def visit(value: Any) -> None:
         if isinstance(value, dict):
             for key, child in value.items():
-                if normalized_key(key) in url_keys and isinstance(child, str):
-                    candidate = urllib.parse.urljoin(base_url, child.strip())
-                    parsed = urllib.parse.urlparse(candidate)
-                    host = (parsed.hostname or "").lower()
-                    trusted = host == "data.taipei" or host.endswith(".data.taipei") or host.endswith(".gov.tw")
-                    if parsed.scheme == "https" and trusted:
+                normalized = normalized_key(key)
+                is_url_field = normalized in url_keys or any(
+                    token in normalized for token in ("download", "resourceurl", "fileurl", "下載", "連結")
+                )
+                if is_url_field and isinstance(child, str) and child.strip().startswith(("http://", "https://", "/")):
+                    candidate = trusted_url(child)
+                    if candidate:
                         found.append(candidate)
                 else:
                     visit(child)
@@ -344,7 +358,14 @@ def html_resource_urls(content: bytes, base_url: str) -> list[str]:
         host = (parsed.hostname or "").lower()
         trusted = host == "data.taipei" or host.endswith(".data.taipei") or host.endswith(".gov.tw")
         filename = parsed.path.lower()
-        if trusted and parsed.scheme == "https" and filename.endswith((".csv", ".json")):
+        resource_path = any(token in filename for token in ("/download", "/resource", "/file/"))
+        detail_page = "/dataset/detail" in filename
+        if (
+            trusted
+            and parsed.scheme == "https"
+            and not detail_page
+            and (filename.endswith((".csv", ".json")) or resource_path)
+        ):
             allowed.append(candidate)
     return list(dict.fromkeys(allowed))
 
@@ -443,7 +464,25 @@ def fetch_data_taipei(
             message += "; partial failures: " + "; ".join(errors)
             return collected, "partial", message
         return collected, "success", message
-    detail = "; ".join(errors) if errors else "API response contained no records or downloadable resources"
+    payload_keys = sorted(payload.keys()) if isinstance(payload, dict) else []
+    resource_fields: set[str] = set()
+
+    def find_resource_fields(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                normalized = normalized_key(key)
+                if any(token in normalized for token in ("resource", "download", "file", "url", "下載", "連結")):
+                    resource_fields.add(str(key))
+                find_resource_fields(child)
+        elif isinstance(value, list):
+            for child in value:
+                find_resource_fields(child)
+
+    find_resource_fields(payload)
+    detail = "; ".join(errors) if errors else (
+        f"API response had no place coordinates or downloadable resources "
+        f"(top-level keys: {payload_keys}; resource-related fields: {sorted(resource_fields)})"
+    )
     raise RuntimeError(detail)
 
 
