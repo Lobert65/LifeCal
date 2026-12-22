@@ -454,16 +454,6 @@
       font-weight: 600;
     }
     .popup-nav:hover { opacity: 0.92; }
-    .popup-report {
-      display: inline-flex;
-      margin: 8px 0 0 6px;
-      color: var(--muted);
-      font-size: 0.76rem;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    .popup-report:hover { color: var(--accent); }
-
     .custom-pin {
       display: flex;
       align-items: center;
@@ -479,29 +469,49 @@
     .custom-pin.water { background: #0284c7; color: #fff; }
     .custom-pin.trash { background: #ea580c; color: #fff; }
 
-    /* 圖資切換列 */
-    .basemap-switch {
+    /* 圓形圖資按鈕 */
+    .basemap-round {
+      width: 42px;
+      height: 42px;
       display: flex;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 999px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
       background: var(--card);
+      color: var(--accent);
       border: 1px solid var(--line-strong);
       box-shadow: var(--shadow);
-    }
-    .basemap-btn {
-      height: 30px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      font: 600 0.78rem var(--font);
       cursor: pointer;
-      white-space: nowrap;
     }
-    .basemap-btn:hover { color: var(--fg); }
-    .basemap-btn[aria-pressed="true"] { background: var(--accent-solid); color: #fff; }
+    .basemap-round:hover { background: var(--hover); }
+
+    .leaflet-heatmap-layer { opacity: 0.65; pointer-events: none; }
+    .switches { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--fg); font-weight: 600; }
+    .switch input {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 34px;
+      height: 20px;
+      margin: 0;
+      border-radius: 999px;
+      background: var(--line-strong);
+      cursor: pointer;
+    }
+    .switch input::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s ease;
+    }
+    .switch input:checked { background: var(--accent-mid); }
+    .switch input:checked::after { transform: translateX(14px); }
 
     .user-dot {
       width: 16px;
@@ -579,6 +589,11 @@
               <span class="dot-badge"><i class="dot water"></i>公用飲水機</span>
               <span class="dot-badge"><i class="dot trash"></i>行人垃圾桶</span>
             </div>
+            <div class="switches">
+              <label class="switch"><input type="checkbox" role="switch" id="allSwitch" />顯示全部</label>
+              <label class="switch"><input type="checkbox" role="switch" id="heatSwitch" checked />熱區</label>
+            </div>
+            <span id="shownText"></span>
             <span>資料來源：北北基桃開放資料、OpenStreetMap 與離線備援</span>
           </div>
         </section>
@@ -587,6 +602,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" crossorigin=""></script>
   <script>
     (function () {
       // 北北基桃範圍限制
@@ -642,7 +658,6 @@
 
       let places = BASE_PLACES.map(p => ({ ...p, source: "base" }));
       let currentFilter = "all"; // 'all' | 'water' | 'trash'
-      let refLatLng = L.latLng(CITY_CENTERS.taipei.lat, CITY_CENTERS.taipei.lng);
       let userMarker = null;
       let userCircle = null;
       let selectedId = null;
@@ -650,7 +665,6 @@
       const OVERPASS_CACHE_KEY = "lifecal-overpass-cache-v1";
       const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
       const OVERPASS_COOLDOWN_MS = 30 * 1000;
-      const REPORT_URL = "https://github.com/Lobert65/LifeCal/issues/new";
       let lastOverpassRequestAt = 0;
 
       // 初始化 Leaflet 地圖
@@ -676,40 +690,48 @@
       });
       nlscLayer.addTo(map);
 
-      // 自訂圖資切換列（取代 Leaflet 預設的圖層按鈕）
+      // 圓形圖資按鈕：點一下輪流切換
       const BASEMAPS = [
         { label: "國土測繪", layer: nlscLayer },
-        { label: "OSM", layer: osmLayer }
+        { label: "OpenStreetMap", layer: osmLayer }
       ];
+      let basemapIndex = 0;
       const basemapControl = L.control({ position: "topright" });
       basemapControl.onAdd = () => {
-        const box = L.DomUtil.create("div", "basemap-switch");
-        box.setAttribute("role", "group");
-        box.setAttribute("aria-label", "切換地圖圖資");
-        const buttons = BASEMAPS.map(({ label, layer }) => {
-          const btn = L.DomUtil.create("button", "basemap-btn", box);
-          btn.type = "button";
-          btn.textContent = label;
-          btn.setAttribute("aria-pressed", String(map.hasLayer(layer)));
-          btn.addEventListener("click", () => {
-            BASEMAPS.forEach(item => map.removeLayer(item.layer));
-            map.addLayer(layer);
-            buttons.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-          });
-          return btn;
+        const btn = L.DomUtil.create("button", "basemap-round interactive-btn");
+        btn.type = "button";
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>';
+        const describe = () => {
+          const text = `目前圖資：${BASEMAPS[basemapIndex].label}，點一下切換`;
+          btn.title = text;
+          btn.setAttribute("aria-label", text);
+        };
+        describe();
+        L.DomEvent.disableClickPropagation(btn);
+        L.DomEvent.on(btn, "click", () => {
+          map.removeLayer(BASEMAPS[basemapIndex].layer);
+          basemapIndex = (basemapIndex + 1) % BASEMAPS.length;
+          map.addLayer(BASEMAPS[basemapIndex].layer);
+          describe();
         });
-        L.DomEvent.disableClickPropagation(box);
-        L.DomEvent.disableScrollPropagation(box);
-        return box;
+        return btn;
       };
       basemapControl.addTo(map);
 
       // 不做聚合：遠距離顯示小圓點，放大到 PIN_ZOOM 以上顯示圖示
       const PIN_ZOOM = 16;
-      const dotRenderer = L.canvas({ padding: 0.5, tolerance: 6 });
+      // 圓點放在自己的圖層，確保蓋在熱區上面
+      map.createPane("dots").style.zIndex = 450;
+      const dotRenderer = L.canvas({ pane: "dots", padding: 0.5, tolerance: 6 });
+      const NEAREST_PER_TYPE = 30; // 地圖上每類最多顯示筆數
+      const LIST_PER_TYPE = 5;     // 清單每類顯示筆數
+      // 熱區套件載入失敗時，其他功能照常運作
+      const heatLayer = L.heatLayer
+        ? L.heatLayer([], { radius: 18, blur: 18, maxZoom: 0, minOpacity: 0.05 }).addTo(map)
+        : null;
       const markersLayer = L.layerGroup().addTo(map);
       const placePopup = L.popup({ offset: [0, -6] });
-      let visibleItems = [];
+      let allItems = [];
       let drawnDotRadius = null;
 
       function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -741,19 +763,6 @@
         };
       }
 
-      function reportLink(place) {
-        const type = place.type === "water" ? "drinking_water" : "waste_basket";
-        const detail = [
-          "請協助確認以下點位：",
-          `ID: ${place.id || ""}`,
-          `類型: ${type}`,
-          `名稱: ${place.name || ""}`,
-          `座標: ${place.lat}, ${place.lng}`,
-          "問題: 已撤除／位置有誤"
-        ].join("\n");
-        return `${REPORT_URL}?title=${encodeURIComponent(`[點位回報] ${place.name || place.id || ""}`)}&body=${encodeURIComponent(detail)}`;
-      }
-
       function createPinIcon(type) {
         const emoji = type === "water" ? "💧" : "🗑";
         return L.divIcon({
@@ -766,11 +775,12 @@
       }
 
       function getFilteredSortedPlaces() {
+        const center = map.getCenter();
         const filtered = places.filter(p => currentFilter === "all" || p.type === currentFilter);
         return filtered
           .map(p => ({
             ...p,
-            dist: haversineMeters(refLatLng.lat, refLatLng.lng, p.lat, p.lng)
+            dist: haversineMeters(center.lat, center.lng, p.lat, p.lng)
           }))
           .sort((a, b) => a.dist - b.dist);
       }
@@ -784,7 +794,6 @@
             <div class="popup-title">${esc(p.name)}</div>
             <div class="popup-sub">${esc(p.city || "北北基桃")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
             <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
-            <a class="popup-report" href="${reportLink(p)}" target="_blank" rel="noopener noreferrer">回報已撤除／位置有誤</a>
           </div>
         `;
         placePopup.setLatLng([p.lat, p.lng]).setContent(popupHtml).openOn(map);
@@ -810,34 +819,83 @@
         return marker;
       }
 
+      // items 已依距離排序，每個類別各取前 n 筆
+      function nearestPerType(items, n) {
+        const count = { water: 0, trash: 0 };
+        return items.filter(p => count[p.type]++ < n);
+      }
+
       function drawMarkers(force) {
+        const showAll = document.getElementById("allSwitch").checked;
         const zoom = map.getZoom();
         const dotRadius = zoom >= PIN_ZOOM ? 0 : zoom >= 15 ? 6 : zoom >= 13 ? 4.5 : 3;
-        // 圓點不需隨平移重畫；圖示只畫目前畫面內的點位
-        if (!force && dotRadius && dotRadius === drawnDotRadius) return;
+        // 顯示全部時，圓點不需隨平移重畫
+        if (!force && showAll && dotRadius && dotRadius === drawnDotRadius) return;
         drawnDotRadius = dotRadius;
+
+        const bounds = map.getBounds();
+        let items = allItems;
+        if (!showAll) {
+          items = nearestPerType(allItems.filter(p => bounds.contains([p.lat, p.lng])), NEAREST_PER_TYPE);
+          // 資訊窗開著的點位保留在地圖上
+          const selected = map.hasLayer(placePopup) && allItems.find(p => p.id === selectedId);
+          if (selected && !items.includes(selected)) items.push(selected);
+        } else if (!dotRadius) {
+          const padded = bounds.pad(0.2);
+          items = allItems.filter(p => padded.contains([p.lat, p.lng]));
+        }
+
         markersLayer.clearLayers();
-        const bounds = dotRadius ? null : map.getBounds().pad(0.2);
-        visibleItems.forEach(p => {
-          if (bounds && !bounds.contains([p.lat, p.lng])) return;
-          markersLayer.addLayer(createMarker(p, dotRadius));
+        items.forEach(p => markersLayer.addLayer(createMarker(p, dotRadius)));
+        document.getElementById("shownText").textContent = showAll
+          ? `地圖顯示全部 ${allItems.length} 筆`
+          : `畫面內顯示 ${items.length} 筆（每類最多 ${NEAREST_PER_TYPE}）`;
+      }
+
+      // 熱區使用全部資料（依類別篩選），呈現整體分布
+      function updateHeat() {
+        if (!heatLayer) return;
+        const on = document.getElementById("heatSwitch").checked;
+        if (!on) { map.removeLayer(heatLayer); return; }
+        if (!map.hasLayer(heatLayer)) heatLayer.addTo(map);
+        const points = places
+          .filter(p => currentFilter === "all" || p.type === currentFilter)
+          .map(p => [p.lat, p.lng, 1]);
+        // 依目前縮放層級估算密度上限，避免密集資料把整張地圖染成紅色
+        const zoom = map.getZoom();
+        const cells = new Map();
+        points.forEach(([lat, lng]) => {
+          const pt = map.project([lat, lng], zoom);
+          const key = `${Math.floor(pt.x / 18)}:${Math.floor(pt.y / 18)}`;
+          cells.set(key, (cells.get(key) || 0) + 1);
         });
+        const counts = [...cells.values()].sort((a, b) => a - b);
+        const peak = counts[Math.floor(counts.length * 0.98)] || 1;
+        heatLayer.setOptions({ max: Math.max(4, peak * 1.5) });
+        heatLayer.setLatLngs(points);
+      }
+
+      // 距離、清單與圓點都以目前地圖中心為準
+      function refreshView(force) {
+        allItems = getFilteredSortedPlaces();
+        drawMarkers(force);
+        const listItems = nearestPerType(allItems, LIST_PER_TYPE);
+        document.getElementById("totalBadge").textContent = `${listItems.length} 筆`;
+        renderList(listItems);
       }
 
       function renderAll() {
-        const items = getFilteredSortedPlaces();
-        const waterTotal = items.filter(p => p.type === "water").length;
-        const trashTotal = items.filter(p => p.type === "trash").length;
-        document.getElementById("waterCount").textContent = waterTotal;
-        document.getElementById("trashCount").textContent = trashTotal;
-        document.getElementById("totalBadge").textContent = `${items.length} 筆`;
-
-        visibleItems = items;
-        drawMarkers(true);
-        renderList(items.slice(0, 60));
+        refreshView(true);
+        updateHeat();
+        document.getElementById("waterCount").textContent = allItems.filter(p => p.type === "water").length;
+        document.getElementById("trashCount").textContent = allItems.filter(p => p.type === "trash").length;
       }
 
-      map.on("moveend", () => drawMarkers(false));
+      map.on("moveend", () => refreshView(false));
+      document.getElementById("allSwitch").addEventListener("change", () => drawMarkers(true));
+      document.getElementById("heatSwitch").addEventListener("change", updateHeat);
+      map.on("zoomend", updateHeat);
+      if (!heatLayer) document.getElementById("heatSwitch").closest("label").hidden = true;
 
       function highlightListSelection() {
         document.querySelectorAll(".place-item").forEach(el => {
@@ -1037,7 +1095,6 @@
           const cfg = CITY_CENTERS[btn.dataset.city];
           if (!cfg) return;
           document.querySelectorAll("[data-city]").forEach(b => b.classList.toggle("active", b === btn));
-          refLatLng = L.latLng(cfg.lat, cfg.lng);
           document.getElementById("listTitle").textContent = `${cfg.label}周邊點位（依距離排序）`;
           map.setView([cfg.lat, cfg.lng], cfg.zoom, { animate: true });
           renderAll();
@@ -1047,7 +1104,6 @@
       // 搜尋目前地圖中心區域
       document.getElementById("scanBtn").addEventListener("click", () => {
         const center = map.getCenter();
-        refLatLng = center;
         document.getElementById("listTitle").textContent = "目前地圖區域點位（依距離排序）";
         fetchOverpassAround(center.lat, center.lng, 2000);
       });
@@ -1066,7 +1122,6 @@
           pos => {
             gpsBtn.disabled = false;
             const { latitude, longitude } = pos.coords;
-            refLatLng = L.latLng(latitude, longitude);
             if (userMarker) map.removeLayer(userMarker);
             if (userCircle) map.removeLayer(userCircle);
 
