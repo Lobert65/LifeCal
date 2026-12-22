@@ -79,13 +79,69 @@ class BuildPlacesTests(unittest.TestCase):
             path = Path(temp_dir) / "bins.csv"
             path.write_bytes("資料編號,設施名稱,緯度,經度\nB1,行人清潔箱,25.05,121.52\n".encode("cp950"))
             rows, state, message = build_places.read_source_rows(
-                source, manual_csv=str(path), api_template=""
+                source, manual_csv=str(path), api_template="", page_template=""
             )
         places, invalid = build_places.normalize_records(rows, source)
         self.assertEqual(state, "success")
         self.assertEqual(len(places), 1)
         self.assertEqual(invalid, 0)
         self.assertEqual(places[0]["source"], "gov")
+
+    def test_taipei_dataset_resource_metadata_fetches_all_csv_resources(self):
+        source = next(s for s in build_places.load_config()["sources"] if s["id"] == "taipei_bins")
+        api_url = (
+            "https://data.taipei/api/v1/dataset/"
+            f"{source['dataset_id']}?scope=resourceAquire"
+        )
+        first_url = "https://data.taipei/dataset/resource/download?id=main.csv"
+        second_url = "https://data.taipei/dataset/resource/download?id=attractions.csv"
+        metadata = {
+            "result": {
+                "results": [
+                    {"resource_name": "主表", "resource_url": first_url},
+                    {"resource_name": "景點商圈周邊清單", "resource_url": second_url},
+                ]
+            }
+        }
+        responses = {
+            api_url: json.dumps(metadata).encode(),
+            first_url: "編號,設施名稱,緯度,經度\nA1,主表清潔箱,25.05,121.52\n".encode(),
+            second_url: "編號,設施名稱,緯度,經度\nB1,商圈清潔箱,25.06,121.53\n".encode(),
+        }
+
+        with patch.object(build_places, "request_bytes", side_effect=lambda url, **_: responses[url]):
+            rows, state, message = build_places.fetch_data_taipei(
+                source,
+                "https://data.taipei/api/v1/dataset/{dataset_id}?scope=resourceAquire",
+                "https://data.taipei/dataset/detail?id={dataset_id}",
+            )
+
+        self.assertEqual(state, "success")
+        self.assertIn("2/2", message)
+        self.assertEqual(len(rows), 2)
+        places, invalid = build_places.normalize_records(rows, source)
+        self.assertEqual(invalid, 0)
+        self.assertEqual({place["name"] for place in places}, {"主表清潔箱", "商圈清潔箱"})
+
+    def test_taipei_api_payload_with_coordinates_is_used_directly(self):
+        source = next(s for s in build_places.load_config()["sources"] if s["id"] == "taipei_bins")
+        api_url = (
+            "https://data.taipei/api/v1/dataset/"
+            f"{source['dataset_id']}?scope=resourceAquire"
+        )
+        payload = {"result": {"results": [
+            {"id": "A1", "設施名稱": "API清潔箱", "緯度": 25.05, "經度": 121.52}
+        ]}}
+        with patch.object(build_places, "request_bytes", return_value=json.dumps(payload).encode()) as request:
+            rows, state, message = build_places.fetch_data_taipei(
+                source,
+                "https://data.taipei/api/v1/dataset/{dataset_id}?scope=resourceAquire",
+                "",
+            )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(state, "success")
+        self.assertIn("direct place records", message)
+        request.assert_called_once_with(api_url)
 
     def test_confirmed_source_ids_and_disabled_adapters_are_configured(self):
         config = build_places.load_config()

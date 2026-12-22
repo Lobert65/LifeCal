@@ -349,6 +349,21 @@ def html_resource_urls(content: bytes, base_url: str) -> list[str]:
     return list(dict.fromkeys(allowed))
 
 
+def has_coordinate_records(rows: list[dict[str, Any]], source: dict[str, Any]) -> bool:
+    aliases = source.get("field_aliases") or {}
+    lat_aliases = tuple(aliases.get("lat", ())) + DEFAULT_FIELD_ALIASES["lat"]
+    lng_aliases = tuple(aliases.get("lng", ())) + DEFAULT_FIELD_ALIASES["lng"]
+    for row in rows:
+        key_map = {normalized_key(key): key for key in row}
+        lat = parse_number(find_value(row, lat_aliases, key_map))
+        lng = parse_number(find_value(row, lng_aliases, key_map))
+        if lat is not None and lng is not None:
+            south, west, north, east = REGION_BOUNDS
+            if south <= lat <= north and west <= lng <= east:
+                return True
+    return False
+
+
 def load_cache(cache_file: str | None) -> list[dict[str, Any]]:
     if not cache_file:
         return []
@@ -379,7 +394,11 @@ def save_cache(cache_file: str | None, records: list[dict[str, Any]]) -> None:
     path.write_text(json.dumps({"records": records}, ensure_ascii=False), encoding="utf-8")
 
 
-def fetch_data_taipei(source: dict[str, Any], api_template: str) -> tuple[list[dict[str, Any]], str, str]:
+def fetch_data_taipei(
+    source: dict[str, Any],
+    api_template: str,
+    page_template: str,
+) -> tuple[list[dict[str, Any]], str, str]:
     dataset_id = str(source["dataset_id"])
     url = str(source.get("api_url") or api_template).format(dataset_id=dataset_id)
     content = request_bytes(url)
@@ -390,9 +409,9 @@ def fetch_data_taipei(source: dict[str, Any], api_template: str) -> tuple[list[d
             records, parsed_as = parse_content(content, str(source.get("format", "auto")))
         except Exception:
             records, parsed_as = [], "metadata"
-    if records:
-        print(f"Fetched {source['id']} from data.taipei API ({parsed_as})")
-        return records, "success", f"data.taipei API ({parsed_as})"
+    if records and has_coordinate_records(records, source):
+        print(f"Fetched {source['id']} as direct place records from data.taipei ({parsed_as})")
+        return records, "success", f"direct place records from data.taipei API ({parsed_as})"
 
     payload: Any = None
     try:
@@ -400,12 +419,21 @@ def fetch_data_taipei(source: dict[str, Any], api_template: str) -> tuple[list[d
     except (UnicodeDecodeError, json.JSONDecodeError):
         pass
     urls = resource_urls(payload, url) or html_resource_urls(content, url)
+    if not urls and page_template:
+        page_url = str(source.get("page_url") or page_template).format(dataset_id=dataset_id)
+        try:
+            page_content = request_bytes(page_url)
+            urls = html_resource_urls(page_content, page_url)
+        except Exception as error:
+            warn(f"{source['id']} detail-page resource discovery failed: {error}")
     collected: list[dict[str, Any]] = []
     errors = []
     for resource_url in urls:
         try:
             resource_data = request_bytes(resource_url)
             resource_records, _ = parse_content(resource_data, "auto")
+            if not resource_records:
+                raise ValueError("resource contains no readable rows")
             collected.extend(resource_records)
         except Exception as error:
             errors.append(f"{resource_url}: {error}")
@@ -424,6 +452,7 @@ def read_source_rows(
     *,
     manual_csv: str | None = None,
     api_template: str,
+    page_template: str = "",
 ) -> tuple[list[dict[str, Any]], str, str]:
     source_id = source["id"]
     if manual_csv:
@@ -435,7 +464,7 @@ def read_source_rows(
 
     try:
         if source.get("kind") == "data_taipei":
-            rows, state, message = fetch_data_taipei(source, api_template)
+            rows, state, message = fetch_data_taipei(source, api_template, page_template)
         elif source.get("kind") == "direct":
             url = str(source.get("url") or "").strip()
             if not url:
@@ -671,6 +700,7 @@ def main() -> int:
     statuses: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
     api_template = config.get("data_taipei_api_url", "")
+    page_template = config.get("data_taipei_page_url", "")
     manual_files = {"taipei_bins": args.bins_csv, "taipei_water": args.water_csv}
 
     for source in config["sources"]:
@@ -703,6 +733,7 @@ def main() -> int:
                 source,
                 manual_csv=manual_files.get(source_id),
                 api_template=api_template,
+                page_template=page_template,
             )
             normalized, invalid = normalize_records(rows, source)
             manual_csv = manual_files.get(source_id)

@@ -1,5 +1,6 @@
 {
   "data_taipei_api_url": "https://data.taipei/api/v1/dataset/{dataset_id}?scope=resourceAquire",
+  "data_taipei_page_url": "https://data.taipei/dataset/detail?id={dataset_id}",
   "sources": [
     {
       "id": "taipei_bins",
