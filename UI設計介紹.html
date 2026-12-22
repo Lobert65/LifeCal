@@ -176,20 +176,6 @@
     header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
     header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--fg); }
 
-    .theme-btn {
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      font: 500 0.78rem var(--font);
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .theme-btn:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
-
     .panel {
       background: var(--card);
       border: 1px solid var(--line);
@@ -287,7 +273,6 @@
         <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
         <h1>UI 設計規範</h1>
       </div>
-      <button type="button" id="theme" class="theme-btn"></button>
     </header>
 
     <section class="panel">
@@ -372,7 +357,7 @@
 【檔案與架構】
 - 單一 HTML 檔，lang=&quot;zh-Hant-TW&quot;，繁體中文台灣用語。
 - &lt;head&gt; 第一行 &lt;script src=&quot;theme.js&quot;&gt;&lt;/script&gt;；沿用 manifest.webmanifest、icon-192.png、apple-touch-icon.png。
-- 頁首：返回鈕（連到 index.html）、26px 圖示、h1、主題鈕 &lt;button id=&quot;theme&quot; class=&quot;theme-btn&quot;&gt;。
+- 頁首：返回鈕（連到 index.html）、26px 圖示、h1（深淺色由首頁「設定」全域控制）。
 - 字體：Plus Jakarta Sans + Noto Sans TC（400–700）；font-synthesis:none；font-variant-numeric:tabular-nums。
 
 【色彩變數】只用變數，不寫死色碼；深淺兩套都要能讀。
@@ -508,32 +493,6 @@
     </section>
 
   </main>
-  <script>
-    (function () {
-      var btn = document.getElementById("theme");
-      if (!btn || btn.dataset.themeBound) return;
-      var KEY = "mode";
-      function getPreferred() {
-        try {
-          var saved = sessionStorage.getItem(KEY);
-          if (saved === "light" || saved === "dark") return saved;
-        } catch (e) {}
-        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      }
-      function apply(mode) {
-        document.documentElement.dataset.mode = mode;
-        btn.textContent = mode === "light" ? "☾ 深色" : "☀ 亮色";
-        btn.setAttribute("aria-label", mode === "light" ? "切換為深色底" : "切換為亮色底");
-      }
-      apply(getPreferred());
-      btn.dataset.themeBound = "1";
-      btn.addEventListener("click", function () {
-        var next = document.documentElement.dataset.mode === "light" ? "dark" : "light";
-        apply(next);
-        try { sessionStorage.setItem(KEY, next); } catch (e) {}
-      });
-    })();
-  </script>
   <script>
     (function () {
       var NAMES = [["--bg", "畫布"], ["--card", "卡片"], ["--raise", "輸入元件"], ["--line", "分隔線"], ["--fg", "主要文字"], ["--muted", "次要文字"], ["--accent", "強調"], ["--accent-solid", "選中按鈕"], ["--good", "良好"], ["--warn", "注意"], ["--bad", "警示"], ["--buy", "買房"], ["--rent", "租屋"]];
