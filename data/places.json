@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T12:26:46Z",
+    "generated_at": "2026-12-22T12:28:45Z",
     "sources_status": {
       "taipei_bins": {
         "name": "臺北市行人專用清潔箱",
         "status": "failed",
         "count": 0,
-        "message": "<urlopen error [Errno -5] No address associated with hostname>"
+        "message": "API response contained no records or downloadable resources"
       },
       "taipei_water": {
         "name": "臺北市所屬直飲臺",
         "status": "failed",
         "count": 0,
-        "message": "<urlopen error [Errno -5] No address associated with hostname>"
+        "message": "API response contained no records or downloadable resources"
       },
       "moenv_water_ref": {
         "name": "環境部飲用水設備參考 DWS_P_07",
@@ -30,7 +30,7 @@
         "name": "OpenStreetMap Overpass 補充資料",
         "status": "failed",
         "count": 0,
-        "message": "臺北市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 新北市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 基隆市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 桃園市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>"
+        "message": "臺北市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 新北市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 基隆市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 桃園市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0)"
       }
     },
     "counts": {
@@ -39,9 +39,9 @@
       "waste_basket": 15
     },
     "warnings": [
-      "taipei_bins: <urlopen error [Errno -5] No address associated with hostname>",
-      "taipei_water: <urlopen error [Errno -5] No address associated with hostname>",
-      "osm_overpass: 臺北市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 新北市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 基隆市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; 桃園市: https://overpass.kumi.systems/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass-api.de/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>; https://overpass.private.coffee/api/interpreter: <urlopen error [Errno -5] No address associated with hostname>"
+      "taipei_bins: API response contained no records or downloadable resources",
+      "taipei_water: API response contained no records or downloadable resources",
+      "osm_overpass: 臺北市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 新北市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 基隆市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0); 桃園市: https://overpass.kumi.systems/api/interpreter: Expecting value: line 1 column 1 (char 0); https://overpass-api.de/api/interpreter: <urlopen error [Errno 101] Network is unreachable>; https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0)"
     ]
   },
   "places": [
