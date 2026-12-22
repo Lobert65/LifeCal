@@ -175,6 +175,44 @@ class BuildPlacesTests(unittest.TestCase):
         self.assertIn("direct place records", message)
         request.assert_called_once_with(api_url)
 
+    def test_taipei_api_direct_records_fetch_all_pages(self):
+        source = next(s for s in build_places.load_config()["sources"] if s["id"] == "taipei_bins")
+        api_url = (
+            "https://data.taipei/api/v1/dataset/"
+            f"{source['dataset_id']}?scope=resourceAquire"
+        )
+        responses = {
+            api_url: json.dumps({"result": {
+                "count": 3,
+                "limit": 2,
+                "offset": 0,
+                "results": [
+                    {"id": "A1", "設施名稱": "清潔箱一", "緯度": 25.05, "經度": 121.52},
+                    {"id": "A2", "設施名稱": "清潔箱二", "緯度": 25.06, "經度": 121.53},
+                ],
+            }}).encode(),
+            api_url + "&limit=2&offset=2": json.dumps({"result": {
+                "count": 3,
+                "limit": 2,
+                "offset": 2,
+                "results": [
+                    {"id": "A3", "設施名稱": "清潔箱三", "緯度": 25.07, "經度": 121.54},
+                ],
+            }}).encode(),
+        }
+
+        with patch.object(build_places, "request_bytes", side_effect=lambda url, **_: responses[url]) as request:
+            rows, state, message = build_places.fetch_data_taipei(
+                source,
+                "https://data.taipei/api/v1/dataset/{dataset_id}?scope=resourceAquire",
+                "",
+            )
+
+        self.assertEqual(state, "success")
+        self.assertEqual(len(rows), 3)
+        self.assertIn("fetched 3/3 records across 2 page(s)", message)
+        self.assertEqual(request.call_count, 2)
+
     def test_resource_discovery_accepts_taipei_download_url_fields(self):
         payload = {
             "result": {

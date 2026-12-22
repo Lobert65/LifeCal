@@ -435,15 +435,49 @@ def fetch_data_taipei(
             records, parsed_as = parse_content(content, str(source.get("format", "auto")))
         except Exception:
             records, parsed_as = [], "metadata"
-    if records and has_coordinate_records(records, source):
-        print(f"Fetched {source['id']} as direct place records from data.taipei ({parsed_as})")
-        return records, "success", f"direct place records from data.taipei API ({parsed_as})"
-
     payload: Any = None
     try:
         payload = json.loads(content.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         pass
+    if records and has_coordinate_records(records, source):
+        pagination = payload.get("result") if isinstance(payload, dict) else None
+        page_summary = ""
+        if isinstance(pagination, dict):
+            total = parse_number(pagination.get("count"))
+            limit = parse_number(pagination.get("limit"))
+            offset = parse_number(pagination.get("offset")) or 0
+            if total is not None and limit is not None and limit > 0:
+                total, limit, offset = int(total), int(limit), int(offset)
+                page_count = 1
+                while offset + len(records) < total:
+                    next_offset = offset + len(records)
+                    parsed_url = urllib.parse.urlsplit(url)
+                    query = urllib.parse.parse_qs(parsed_url.query, keep_blank_values=True)
+                    query.update({"limit": [str(limit)], "offset": [str(next_offset)]})
+                    page_url = urllib.parse.urlunsplit((
+                        parsed_url.scheme,
+                        parsed_url.netloc,
+                        parsed_url.path,
+                        urllib.parse.urlencode(query, doseq=True),
+                        parsed_url.fragment,
+                    ))
+                    page_content = request_bytes(page_url)
+                    page_records, _ = parse_content(page_content, str(source.get("format", "auto")))
+                    if not page_records or not has_coordinate_records(page_records, source):
+                        raise RuntimeError(
+                            f"data.taipei pagination returned no valid place records at offset {next_offset}"
+                        )
+                    records.extend(page_records)
+                    page_count += 1
+                if offset + len(records) < total:
+                    raise RuntimeError(
+                        f"data.taipei pagination incomplete: fetched {offset + len(records)}/{total} records"
+                    )
+                page_summary = f"; fetched {len(records)}/{total} records across {page_count} page(s)"
+        print(f"Fetched {source['id']} as direct place records from data.taipei ({parsed_as})")
+        return records, "success", f"direct place records from data.taipei API ({parsed_as}){page_summary}"
+
     urls = resource_urls(payload, url) or html_resource_urls(content, url)
     if not urls and page_template:
         page_url = str(source.get("page_url") or page_template).format(dataset_id=dataset_id)
