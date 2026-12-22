@@ -228,6 +228,7 @@ class BuildPlacesTests(unittest.TestCase):
             with (
                 patch.object(build_places, "OUTPUT_PATH", output_path),
                 patch.object(build_places, "request_bytes", side_effect=OSError("offline test")),
+                patch.object(build_places, "load_cache", return_value=[]),
                 patch("sys.argv", ["build_places.py", "--skip-osm"]),
                 redirect_stdout(StringIO()),
                 redirect_stderr(StringIO()),
