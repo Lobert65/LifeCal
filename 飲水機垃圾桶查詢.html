@@ -329,12 +329,18 @@
       flex-wrap: wrap;
       gap: 10px;
       padding: 10px 16px;
-      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
       font-size: 0.78rem;
       color: var(--muted);
       background: var(--card);
     }
     .legend-items { display: flex; align-items: center; gap: 14px; }
+    .map-note {
+      padding: 8px 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
 
     .list-wrap {
       display: grid;
@@ -502,7 +508,7 @@
     .basemap-toggle svg { color: var(--accent); }
     .basemap-menu {
       position: absolute;
-      top: calc(100% + 6px);
+      bottom: calc(100% + 6px);
       right: 0;
       min-width: 160px;
       padding: 4px;
@@ -644,7 +650,6 @@
 
       <div class="map-col">
         <section class="card map-card" aria-label="北北基桃地圖檢視">
-          <div id="map"></div>
           <div class="map-legend">
             <div class="legend-items">
               <span class="dot-badge"><i class="dot water"></i>公用飲水機</span>
@@ -655,8 +660,9 @@
               <span>最近各 30 筆</span>
               <label class="switch"><input type="checkbox" role="switch" id="allSwitch" />顯示全部</label>
             </div>
-            <span>資料來源：北北基桃開放資料、OpenStreetMap 與離線備援</span>
           </div>
+          <div id="map"></div>
+          <div class="map-note">資料來源：北北基桃開放資料、OpenStreetMap 與離線備援</div>
         </section>
       </div>
     </main>
@@ -787,7 +793,7 @@
         { label: "國土測繪", layer: nlscLayer },
         { label: "OpenStreetMap", layer: osmLayer }
       ];
-      const basemapControl = L.control({ position: "topright" });
+      const basemapControl = L.control({ position: "bottomright" });
       basemapControl.onAdd = () => {
         const box = L.DomUtil.create("div", "basemap");
         const toggle = L.DomUtil.create("button", "basemap-toggle", box);
@@ -899,7 +905,6 @@
           <div>
             <span class="type-pill ${p.type}">${typeLabel}</span>
             <div class="popup-title">${esc(p.name)}</div>
-            <div class="popup-sub">${esc(p.city || "雙北")}${p.note ? " · 備註：${esc(p.note)}" : ""} · 距離 ${formatDistance(p.dist)}</div>
             ${p.address ? `<div class="popup-sub">${esc(p.address)}</div>` : ""}
             ${p.types?.length ? `<div class="popup-sub">廁所類型：${esc(p.types.join("、"))}</div>` : ""}
             ${p.place_type ? `<div class="popup-sub">場所類別：${esc(p.place_type)}</div>` : ""}
@@ -1119,17 +1124,17 @@
         const cached = readLocalCache(cacheKey);
         if (!forceRefresh && cached && Array.isArray(cached.places)) {
           mergeSupplementalPlaces(cached.places);
-          statusEl.textContent = `使用此區域 24 小時 OSM 快取（${cached.places.length} 筆）`;
+          statusEl.textContent = `使用附近快取（${cached.places.length} 筆）`;
           renderAll();
           return;
         }
         if (!forceRefresh && Date.now() - lastOverpassRequestAt < OVERPASS_COOLDOWN_MS) {
-          statusEl.textContent = "OSM 查詢冷卻中，請稍後再試";
+          statusEl.textContent = "請稍後再更新";
           return;
         }
         lastOverpassRequestAt = Date.now();
         scanBtn.disabled = true;
-        statusEl.textContent = "正在向 OpenStreetMap 補充此區域點位...";
+        statusEl.textContent = "正在更新附近圖資...";
 
         const query = `
           [out:json][timeout:20];
@@ -1179,11 +1184,11 @@
           saveLocalCache(cacheKey, { savedAt: Date.now(), places: osmPlaces });
           mergeSupplementalPlaces(osmPlaces);
           statusEl.textContent = osmPlaces.length
-            ? `已補充 ${osmPlaces.length} 筆周邊 OSM 圖資`
-            : "此區暫無額外 OSM 圖資";
+            ? `附近圖資已更新（${osmPlaces.length} 筆）`
+            : "附近沒有額外圖資";
           renderAll();
         } catch (err) {
-          statusEl.textContent = "OSM 連線逾時或暫時無法使用，仍顯示靜態資料";
+          statusEl.textContent = "附近圖資暫時無法載入";
           renderAll();
         } finally {
           scanBtn.disabled = false;
@@ -1251,16 +1256,16 @@
         }
       });
 
-      // 依現在地點搜尋 (GPS)
-      document.getElementById("gpsBtn").addEventListener("click", () => {
+      // 依現在位置顯示附近點位
+      function locateUser(searchNearby = true) {
         const gpsBtn = document.getElementById("gpsBtn");
         const statusEl = document.getElementById("statusText");
         if (!navigator.geolocation) {
-          statusEl.textContent = "此瀏覽器不支援定位功能，請改用地圖瀏覽";
+          statusEl.textContent = "無法定位，請使用地圖或縣市選擇";
           return;
         }
         gpsBtn.disabled = true;
-        statusEl.textContent = "正在取得現在位置...";
+        statusEl.textContent = "正在定位...";
         navigator.geolocation.getCurrentPosition(
           pos => {
             gpsBtn.disabled = false;
@@ -1285,19 +1290,21 @@
             document.querySelectorAll("[data-city]").forEach(b => b.classList.remove("active"));
             selectedCity = "";
             renderAll();
-            fetchOverpassAround(latitude, longitude, 1800);
+            if (searchNearby) fetchOverpassAround(latitude, longitude, 1800);
           },
           () => {
             gpsBtn.disabled = false;
-            statusEl.textContent = "無法取得定位權限，請改用縣市按鈕或移動地圖搜尋";
+            statusEl.textContent = "無法定位，請使用地圖或縣市選擇";
           },
           { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
         );
-      });
+      }
+      document.getElementById("gpsBtn").addEventListener("click", () => locateUser());
 
       // 初始渲染
       renderAll();
       loadPlacesData().then(loadToiletsData);
+      locateUser(false);
     })();
   </script>
 </body>
