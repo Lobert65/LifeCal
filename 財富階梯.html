@@ -482,6 +482,44 @@
       { key: "physical", name: "身體", def: "支撐體驗的生理活力與健康壽命", type: "params", params: [{ id: "physicalSleepHours", label: "每日優質睡眠", unit: "小時", min: 4, max: 10, step: 0.5, value: 7 }, { id: "physicalExerciseHours", label: "每週運動時長", unit: "小時", min: 0, max: 10, step: 0.5, value: 1.5 }], calcScore: v => Math.round((1 + 9 * (0.5 * Math.max(0, Math.min(1, (v.physicalSleepHours - 4) / 4)) + 0.5 * Math.max(0, Math.min(1, Math.pow(Math.min(Math.max(0, v.physicalExerciseHours), 6) / 6, 0.75))))) * 2) / 2, score: 6.5 },
       { key: "time", name: "時間", def: "自主支配「何時、做什麼、與誰」的掌控力", type: "params", params: [{ id: "timeFreeHours", label: "每日自主時間", unit: "小時", min: 0, max: 12, step: 0.5, value: 4 }], calcScore: v => Math.round((1 + 9 * Math.min(1, Math.max(0, v.timeFreeHours) / 10)) * 2) / 2, score: 5.5 }
     ];
+    const WEALTH_INPUTS_STORAGE_KEY = "lifecal-wealth-ladder-inputs-v1";
+    function readSavedWealthInputs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(WEALTH_INPUTS_STORAGE_KEY) || "{}");
+        return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+      } catch (error) {
+        console.warn("無法讀取財富階梯的本機儲存資料。", error);
+        return {};
+      }
+    }
+    function restoreWealthInputs() {
+      const saved = readSavedWealthInputs();
+      document.querySelectorAll(".input-card input, .input-card select").forEach(input => {
+        const value = saved[input.id];
+        if (Object.prototype.hasOwnProperty.call(saved, input.id) && ["string", "number"].includes(typeof value)) input.value = value;
+      });
+      WEALTH_DIMS.forEach(dim => {
+        const score = saved[`dim-slider-${dim.key}`];
+        if (dim.type === "slider" && Number.isFinite(Number(score)) && Number(score) >= 1 && Number(score) <= 10) dim.score = Number(score);
+        dim.params?.forEach(param => {
+          const value = Number(saved[param.id]);
+          if (Object.prototype.hasOwnProperty.call(saved, param.id) && Number.isFinite(value)) {
+            param.value = Math.max(param.min, Math.min(param.max, value));
+          }
+        });
+      });
+    }
+    function saveWealthInputs() {
+      const saved = {};
+      document.querySelectorAll(".input-card input, .input-card select, .wealth-sliders input").forEach(input => {
+        if (input.id) saved[input.id] = input.value;
+      });
+      try {
+        localStorage.setItem(WEALTH_INPUTS_STORAGE_KEY, JSON.stringify(saved));
+      } catch (error) {
+        console.warn("無法將財富階梯輸入儲存至此裝置。", error);
+      }
+    }
     const monthlyIncomeEl = document.getElementById("monthlyIncome"), netWorthInputEl = document.getElementById("netWorthInput"), netWorthUnitEl = document.getElementById("netWorthUnit"), dailyIncomeHelper = document.getElementById("dailyIncomeHelper"), currentLvBadge = document.getElementById("currentLvBadge"), currentLvTitle = document.getElementById("currentLvTitle"), currentLvSubtitle = document.getElementById("currentLvSubtitle"), nextGoalText = document.getElementById("nextGoalText"), nextGoalBar = document.getElementById("nextGoalBar"), dailySafeSpend = document.getElementById("dailySafeSpend"), monthlySafeSpend = document.getElementById("monthlySafeSpend"), incomeCoverage = document.getElementById("incomeCoverage"), axisAmounts = document.getElementById("axisAmounts"), axisTicks = document.getElementById("axisTicks"), tierZones = document.getElementById("tierZones"), axisFill = document.getElementById("axisFill"), userMarker = document.getElementById("userMarker"), lvProgressGrid = document.getElementById("lvProgressGrid"), introBodyTitle = document.getElementById("introBodyTitle"), introBodyBadge = document.getElementById("introBodyBadge"), introList = document.getElementById("introList"), annualGrowthGoal = document.getElementById("annualGrowthGoal"), monthlyGrowthSave = document.getElementById("monthlyGrowthSave"), radarSvg = document.getElementById("radarSvg"), wealthSliders = document.getElementById("wealthSliders"), radarAvgScore = document.getElementById("radarAvgScore"), radarInsight = document.getElementById("radarInsight");
     let currentActualLv = 3, viewingLv = 3, latestNetWorthTwd = 5000000;
     function valueToPercent(twd) { if (!isFinite(twd) || twd <= 0) return 2; const logStep = Math.log10(twd / 300000); if (logStep < 0) return Math.max(2, 16.67 + logStep * 7.3); if (logStep > 4) return Math.min(97, 83.33 + (logStep - 4) * 5.2); return 16.67 + logStep * 16.6667; }
@@ -563,7 +601,7 @@
           slider.addEventListener("input", e => { dim.score = parseFloat(e.target.value); renderRadar(); });
           card.querySelector("#syncFinancialBtn").addEventListener("click", () => {
             let estimated = 1; if (latestNetWorthTwd > 0) estimated = Math.max(1, Math.min(10, Math.round((1 + Math.log10(latestNetWorthTwd / 30000) * 1.5) * 2) / 2));
-            dim.score = estimated; slider.value = estimated; renderRadar();
+            dim.score = estimated; slider.value = estimated; renderRadar(); saveWealthInputs();
           });
         } else {
           const paramsHtml = dim.params.map(p => `<div class="param-slider-item"><div class="param-slider-head"><label for="${p.id}">${p.label}</label><span class="param-raw-val" id="${p.id}-val">${p.value} ${p.unit}</span></div><input class="dim-slider" id="${p.id}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" /></div>`).join("");
@@ -616,7 +654,7 @@
       if (dim.key === "financial") {
         dim.score = Math.round(Math.max(1, Math.min(10, (dist / RADAR_R) * 10)) * 2) / 2;
         const sl = document.getElementById("dim-slider-financial"); if (sl) sl.value = dim.score;
-        renderRadar();
+        renderRadar(); saveWealthInputs();
       }
       setHighlight(dim.key);
     });
@@ -626,7 +664,14 @@
       if (e.target.closest('[data-radar-hit="true"]')) return;
       setHighlight(null);
     });
+    restoreWealthInputs();
     initScale(); update(); initWealthInputs(); renderRadar();
+    document.addEventListener("input", e => {
+      if (e.target.matches(".input-card input, .input-card select, .wealth-sliders input")) saveWealthInputs();
+    });
+    document.addEventListener("change", e => {
+      if (e.target.matches(".input-card input, .input-card select, .wealth-sliders input")) saveWealthInputs();
+    });
     monthlyIncomeEl.addEventListener("input", update); netWorthInputEl.addEventListener("input", update); netWorthUnitEl.addEventListener("change", update);
     [["saveRate", 100], ["returnRate", 12]].forEach(([id, max]) => {
       const el = document.getElementById(id);
