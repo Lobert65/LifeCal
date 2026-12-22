@@ -1,4 +1,4 @@
-const CACHE = "quick-start-v10";
+const CACHE = "quick-start-v11";
 const FILES = ["./", "index.html", "theme.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "財富階梯.html", "可負擔房價試算.html", "飲水機垃圾桶查詢.html", "data/places.json", "data/toilets.json"];
 
 self.addEventListener("install", e => {

@@ -4,7 +4,7 @@
   <script src="theme.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>北北基桃飲水機、垃圾桶與公廁查詢</title>
+  <title>飲水機、垃圾桶和公廁地圖</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0b6e8f" />
   <link rel="icon" href="icon-192.png" />
@@ -590,9 +590,8 @@
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
         </a>
         <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
-        <h1>飲水機、垃圾桶與公廁查詢</h1>
+        <h1>飲水機、垃圾桶和公廁地圖</h1>
       </div>
-      <span class="region-tag">北北基桃</span>
     </header>
 
     <main class="layout">
@@ -674,6 +673,12 @@
         keelung:   { lat: 25.1283, lng: 121.7419, zoom: 13, label: "基隆市" },
         taoyuan:   { lat: 24.9937, lng: 121.3010, zoom: 13, label: "桃園市" }
       };
+      const CITY_DATA_NAMES = {
+        taipei: "臺北市",
+        newtaipei: "新北市",
+        keelung: "基隆市",
+        taoyuan: "桃園市"
+      };
 
       // 內建雙北常見公用飲水機與行人垃圾桶基準點位（離線與首次開啟即時可用）
       const BASE_PLACES = [
@@ -722,16 +727,28 @@
         });
       }
 
-      // 只保留雙北點位，並依座標修正縣市名稱
-      function onlyShuangbei(list) {
+      // 保留北北基桃圖資，並依座標或既有資料修正縣市名稱
+      function normalizeNorthTaiwan(list) {
         return list
-          .filter(p => inRings(p.lat, p.lng, SHUANGBEI_RINGS))
-          .map(p => ({ ...p, city: inRings(p.lat, p.lng, TAIPEI_RINGS) ? "台北市" : "新北市" }));
+          .filter(p => REGION_BOUNDS.contains([p.lat, p.lng]))
+          .map(p => ({
+            ...p,
+            city: p.city && ["臺北市", "新北市", "基隆市", "桃園市"].includes(p.city)
+              ? p.city
+              : inRings(p.lat, p.lng, TAIPEI_RINGS)
+                ? "臺北市"
+                : p.lng >= 121.65 && p.lat >= 25.05
+                  ? "基隆市"
+                  : p.lng < 121.45
+                    ? "桃園市"
+                    : "新北市"
+          }));
       }
 
-      let places = onlyShuangbei(BASE_PLACES.map(p => ({ ...p, source: "base" })));
+      let places = normalizeNorthTaiwan(BASE_PLACES.map(p => ({ ...p, source: "base" })));
       let toilets = [];
       let currentFilter = "all";
+      let selectedCity = "臺北市";
       let userMarker = null;
       let userCircle = null;
       let selectedId = null;
@@ -863,7 +880,10 @@
 
       function getFilteredSortedPlaces() {
         const center = map.getCenter();
-        const filtered = [...places, ...toilets].filter(p => currentFilter === "all" || p.type === currentFilter);
+        const filtered = [...places, ...toilets].filter(p =>
+          (!selectedCity || p.city === selectedCity) &&
+          (currentFilter === "all" || p.type === currentFilter)
+        );
         return filtered
           .map(p => ({
             ...p,
@@ -1045,7 +1065,7 @@
           }
           if (!data || !Array.isArray(data.places)) throw new Error("資料格式不正確");
           const normalized = data.places.map(fromDataPlace);
-          places = onlyShuangbei(normalized.filter(place => place.type !== "toilet"));
+          places = normalizeNorthTaiwan(normalized.filter(place => place.type !== "toilet"));
           saveLocalCache(DATA_CACHE_KEY, { savedAt: Date.now(), etag, version: data.meta?.generated_at || "", data });
           const updatedAt = data.meta?.generated_at
             ? new Date(data.meta.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })
@@ -1054,7 +1074,7 @@
           renderAll();
         } catch (error) {
           if (cached && cached.data && Array.isArray(cached.data.places)) {
-            places = onlyShuangbei(cached.data.places.map(fromDataPlace));
+            places = normalizeNorthTaiwan(cached.data.places.map(fromDataPlace));
             statusEl.textContent = `使用 24 小時快取資料 ${places.length} 筆`;
             renderAll();
           } else {
@@ -1065,15 +1085,14 @@
 
       async function loadToiletsData() {
         const cached = readLocalCache(TOILET_CACHE_KEY);
-        const normalize = data => data.toilets
-          .filter(place => REGION_BOUNDS.contains([Number(place.lat), Number(place.lng)]))
+        const normalize = data => normalizeNorthTaiwan(data.toilets
           .map((place, index) => ({
             ...place,
             id: `toilet-${index}`,
             type: "toilet",
             note: "",
             city: place.city || "北北基桃"
-          }));
+          })));
         try {
           const response = await fetch("./data/toilets.json", { cache: "no-cache" });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1173,7 +1192,7 @@
 
       function mergeSupplementalPlaces(supplemental) {
         const merged = [...places];
-        for (const place of onlyShuangbei(supplemental)) {
+        for (const place of normalizeNorthTaiwan(supplemental)) {
           const duplicate = merged.some(existing =>
             existing.type === place.type &&
             (existing.source_id && existing.source_id === place.source_id ||
@@ -1209,6 +1228,7 @@
         btn.addEventListener("click", () => {
           const cfg = CITY_CENTERS[btn.dataset.city];
           if (!cfg) return;
+          selectedCity = CITY_DATA_NAMES[btn.dataset.city];
           document.querySelectorAll("[data-city]").forEach(b => b.classList.toggle("active", b === btn));
           document.getElementById("listTitle").textContent = `${cfg.label}周邊點位（依距離排序）`;
           map.setView([cfg.lat, cfg.lng], cfg.zoom, { animate: true });
@@ -1224,6 +1244,7 @@
         scanBtn.disabled = true;
         try {
           await loadPlacesData(true);
+          await loadToiletsData();
           await fetchOverpassAround(center.lat, center.lng, 2000, true);
         } finally {
           scanBtn.disabled = false;
@@ -1262,6 +1283,8 @@
             map.setView([latitude, longitude], 15, { animate: true });
             document.getElementById("listTitle").textContent = "現在位置附近點位（依距離排序）";
             document.querySelectorAll("[data-city]").forEach(b => b.classList.remove("active"));
+            selectedCity = "";
+            renderAll();
             fetchOverpassAround(latitude, longitude, 1800);
           },
           () => {
