@@ -1,0 +1,44 @@
+name: Update places data
+
+on:
+  schedule:
+    - cron: "0 19 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Restore source cache
+        uses: actions/cache@v4
+        with:
+          path: data/source-cache
+          key: places-source-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            places-source-cache-${{ runner.os }}-${{ github.ref_name }}-
+      - name: Build places dataset
+        run: python scripts/build_places.py
+      - name: Commit and push changes
+        run: |
+          if git diff --quiet -- data/places.json; then
+            echo "No places data changes."
+            exit 0
+          fi
+          DATE="$(date -u +%F)"
+          TOTAL="$(python -c 'import json; d=json.load(open("data/places.json")); print(d["meta"]["counts"]["total"])')"
+          WATER="$(python -c 'import json; d=json.load(open("data/places.json")); print(d["meta"]["counts"]["drinking_water"])')"
+          TRASH="$(python -c 'import json; d=json.load(open("data/places.json")); print(d["meta"]["counts"]["waste_basket"])')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/places.json
+          git commit -m "Update places data ${DATE} (${TOTAL}: ${WATER} water, ${TRASH} baskets)"
+          git push

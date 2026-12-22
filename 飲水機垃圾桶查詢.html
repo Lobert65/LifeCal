@@ -14,6 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
   <style>
     :root {
       color-scheme: dark;
@@ -454,6 +456,15 @@
       font-weight: 600;
     }
     .popup-nav:hover { opacity: 0.92; }
+    .popup-report {
+      display: inline-flex;
+      margin: 8px 0 0 6px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .popup-report:hover { color: var(--accent); }
 
     .custom-pin {
       display: flex;
@@ -510,7 +521,7 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
               <span>依現在地點搜尋</span>
             </button>
-            <button type="button" id="scanBtn" class="scan-btn interactive-btn">搜尋此區域</button>
+            <button type="button" id="scanBtn" class="scan-btn interactive-btn" title="手動向 OpenStreetMap Overpass 查詢此區域">補充搜尋 OSM</button>
           </div>
 
           <div class="city-row" role="group" aria-label="快速切換縣市">
@@ -546,7 +557,7 @@
               <span class="dot-badge"><i class="dot water"></i>公用飲水機</span>
               <span class="dot-badge"><i class="dot trash"></i>行人垃圾桶</span>
             </div>
-            <span>資料來源：OpenStreetMap 即時圖資 ＋ 常用公共點位</span>
+            <span>資料來源：北北基桃開放資料、OpenStreetMap 與離線備援</span>
           </div>
         </section>
       </div>
@@ -554,6 +565,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script>
     (function () {
       // 北北基桃範圍限制
@@ -607,13 +619,19 @@
         { id: "b-t-15", type: "trash", name: "桃園藝文園區 南平路口清潔箱", city: "桃園市", note: "綠園道旁", lat: 25.0174, lng: 121.3016 }
       ];
 
-      let places = [...BASE_PLACES];
+      let places = BASE_PLACES.map(p => ({ ...p, source: "base" }));
       let currentFilter = "all"; // 'all' | 'water' | 'trash'
       let refLatLng = L.latLng(CITY_CENTERS.taipei.lat, CITY_CENTERS.taipei.lng);
       let userMarker = null;
       let userCircle = null;
       let selectedId = null;
       const markersById = new Map();
+      const DATA_CACHE_KEY = "lifecal-places-cache-v1";
+      const OVERPASS_CACHE_KEY = "lifecal-overpass-cache-v1";
+      const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+      const OVERPASS_COOLDOWN_MS = 30 * 1000;
+      const REPORT_URL = "https://github.com/Lobert65/LifeCal/issues/new";
+      let lastOverpassRequestAt = 0;
 
       // 初始化 Leaflet 地圖
       const map = L.map("map", {
@@ -623,12 +641,25 @@
         minZoom: 10
       });
 
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      const nlscLayer = L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}", {
+        attribution: '&copy; <a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener noreferrer">內政部國土測繪中心</a>',
+        maxZoom: 19,
+        maxNativeZoom: 19,
+        updateWhenIdle: true,
+        keepBuffer: 2
+      });
+      const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
-        maxZoom: 19
-      }).addTo(map);
+        maxZoom: 19,
+        updateWhenIdle: true,
+        keepBuffer: 2
+      });
+      nlscLayer.addTo(map);
+      L.control.layers({ "國土測繪圖資": nlscLayer, "OpenStreetMap": osmLayer }, null, { position: "topright" }).addTo(map);
 
-      const markersLayer = L.layerGroup().addTo(map);
+      const markersLayer = L.markerClusterGroup
+        ? L.markerClusterGroup({ chunkedLoading: true, chunkInterval: 100, chunkDelay: 25, removeOutsideVisibleBounds: true, disableClusteringAtZoom: 17 }).addTo(map)
+        : L.layerGroup().addTo(map);
 
       function haversineMeters(lat1, lng1, lat2, lng2) {
         const R = 6371000;
@@ -648,6 +679,28 @@
         return String(str || "").replace(/[&<>"']/g, c => ({
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         })[c]);
+      }
+
+      function fromDataPlace(place) {
+        return {
+          ...place,
+          type: place.type === "drinking_water" ? "water" : "trash",
+          note: place.note || place.address || place.district || "",
+          city: place.city || "北北基桃"
+        };
+      }
+
+      function reportLink(place) {
+        const type = place.type === "water" ? "drinking_water" : "waste_basket";
+        const detail = [
+          "請協助確認以下點位：",
+          `ID: ${place.id || ""}`,
+          `類型: ${type}`,
+          `名稱: ${place.name || ""}`,
+          `座標: ${place.lat}, ${place.lng}`,
+          "問題: 已撤除／位置有誤"
+        ].join("\n");
+        return `${REPORT_URL}?title=${encodeURIComponent(`[點位回報] ${place.name || place.id || ""}`)}&body=${encodeURIComponent(detail)}`;
       }
 
       function createPinIcon(type) {
@@ -691,6 +744,7 @@
               <div class="popup-title">${esc(p.name)}</div>
               <div class="popup-sub">${esc(p.city || "北北基桃")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
               <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
+              <a class="popup-report" href="${reportLink(p)}" target="_blank" rel="noopener noreferrer">回報已撤除／位置有誤</a>
             </div>
           `;
           const marker = L.marker([p.lat, p.lng], { icon: createPinIcon(p.type) })
@@ -715,7 +769,7 @@
       function renderList(items) {
         const listEl = document.getElementById("placeList");
         if (!items.length) {
-          listEl.innerHTML = `<div class="empty-state">目前篩選條件下尚無點位，請移動地圖後點選「搜尋此區域」。</div>`;
+          listEl.innerHTML = `<div class="empty-state">目前篩選條件下尚無點位，請切換縣市或手動補充搜尋 OSM。</div>`;
           return;
         }
         listEl.innerHTML = items.map(p => {
@@ -749,25 +803,87 @@
         });
       }
 
-      // Overpass API (OpenStreetMap) 即時查詢目前地圖範圍或定位半徑
+      function readLocalCache(key) {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "null");
+          return value && Date.now() - value.savedAt < CACHE_TTL_MS ? value : null;
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function saveLocalCache(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (error) {
+          // Storage may be disabled or full; the in-memory dataset remains available.
+        }
+      }
+
+      async function loadPlacesData() {
+        const statusEl = document.getElementById("statusText");
+        const cached = readLocalCache(DATA_CACHE_KEY);
+        try {
+          const headers = {};
+          if (cached && cached.etag) headers["If-None-Match"] = cached.etag;
+          const response = await fetch("./data/places.json", { cache: "no-cache", headers });
+          let data;
+          let etag = response.headers.get("ETag") || "";
+          if (response.status === 304 && cached) {
+            data = cached.data;
+            etag = cached.etag || etag;
+          } else {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            data = await response.json();
+          }
+          if (!data || !Array.isArray(data.places)) throw new Error("資料格式不正確");
+          places = data.places.map(fromDataPlace);
+          saveLocalCache(DATA_CACHE_KEY, { savedAt: Date.now(), etag, version: data.meta?.generated_at || "", data });
+          statusEl.textContent = `已載入靜態資料 ${places.length} 筆`;
+          renderAll();
+        } catch (error) {
+          if (cached && cached.data && Array.isArray(cached.data.places)) {
+            places = cached.data.places.map(fromDataPlace);
+            statusEl.textContent = `使用 24 小時快取資料 ${places.length} 筆`;
+            renderAll();
+          } else {
+            statusEl.textContent = "靜態資料無法載入，使用內建離線備援點位";
+          }
+        }
+      }
+
+      // Overpass is an opt-in supplement; area responses are cached for 24 hours.
       async function fetchOverpassAround(lat, lng, radiusMeters) {
         const statusEl = document.getElementById("statusText");
         const scanBtn = document.getElementById("scanBtn");
+        const cacheKey = `${OVERPASS_CACHE_KEY}:${lat.toFixed(2)}:${lng.toFixed(2)}:${radiusMeters}`;
+        const cached = readLocalCache(cacheKey);
+        if (cached && Array.isArray(cached.places)) {
+          mergeSupplementalPlaces(cached.places);
+          statusEl.textContent = `使用此區域 24 小時 OSM 快取（${cached.places.length} 筆）`;
+          renderAll();
+          return;
+        }
+        if (Date.now() - lastOverpassRequestAt < OVERPASS_COOLDOWN_MS) {
+          statusEl.textContent = "OSM 查詢冷卻中，請稍後再試";
+          return;
+        }
+        lastOverpassRequestAt = Date.now();
         scanBtn.disabled = true;
-        statusEl.textContent = "正在搜尋附近 OpenStreetMap 圖資...";
+        statusEl.textContent = "正在向 OpenStreetMap 補充此區域點位...";
 
         const query = `
-          [out:json][timeout:12];
+          [out:json][timeout:20];
           (
             node["amenity"="drinking_water"](around:${radiusMeters},${lat},${lng});
             node["drinking_water"="yes"](around:${radiusMeters},${lat},${lng});
             node["amenity"="waste_basket"](around:${radiusMeters},${lat},${lng});
           );
-          out body 120;
+          out body;
         `;
 
         try {
-          const res = await fetch("https://overpass-api.de/api/interpreter", {
+          const res = await fetch("https://overpass.kumi.systems/api/interpreter", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
             body: "data=" + encodeURIComponent(query)
@@ -775,7 +891,6 @@
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           const elements = Array.isArray(data.elements) ? data.elements : [];
-
           const osmPlaces = [];
           for (const el of elements) {
             if (typeof el.lat !== "number" || typeof el.lon !== "number") continue;
@@ -784,39 +899,46 @@
             const isWater = tags.amenity === "drinking_water" || tags.drinking_water === "yes";
             const isTrash = tags.amenity === "waste_basket";
             if (!isWater && !isTrash) continue;
-
             const type = isWater ? "water" : "trash";
-            const defaultName = type === "water" ? "公用飲水機 / 直飲台" : "行人垃圾桶 / 清潔箱";
-            const name = tags.name || tags["name:zh"] || tags.operator || defaultName;
-            const city = tags["addr:city"] || "北北基桃";
-            const note = tags.description || tags.location || tags["addr:street"] || "OSM 即時圖資";
-
             osmPlaces.push({
               id: `osm-${el.id}`,
               type,
-              name,
-              city,
-              note,
+              name: tags.name || tags["name:zh"] || tags.operator || (type === "water" ? "公用飲水機 / 直飲台" : "行人垃圾桶 / 清潔箱"),
+              city: tags["addr:city"] || "北北基桃",
+              note: tags.description || tags.location || tags["addr:street"] || "OSM 即時圖資",
+              address: tags["addr:street"] || "",
               lat: el.lat,
-              lng: el.lon
+              lng: el.lon,
+              source: "osm",
+              source_id: `${el.type || "node"}/${el.id}`
             });
           }
-
-          // 合併並依 id 去重
-          const mapById = new Map(BASE_PLACES.map(p => [p.id, p]));
-          osmPlaces.forEach(p => mapById.set(p.id, p));
-          places = Array.from(mapById.values());
-
+          saveLocalCache(cacheKey, { savedAt: Date.now(), places: osmPlaces });
+          mergeSupplementalPlaces(osmPlaces);
           statusEl.textContent = osmPlaces.length
-            ? `已更新 ${osmPlaces.length} 筆周邊即時圖資`
-            : "此區暫無額外 OSM 圖資，顯示內建點位";
+            ? `已補充 ${osmPlaces.length} 筆周邊 OSM 圖資`
+            : "此區暫無額外 OSM 圖資";
           renderAll();
         } catch (err) {
-          statusEl.textContent = "即時圖資連線逾時，目前顯示內建北北基桃點位";
+          statusEl.textContent = "OSM 連線逾時或暫時無法使用，仍顯示靜態資料";
           renderAll();
         } finally {
           scanBtn.disabled = false;
         }
+      }
+
+      function mergeSupplementalPlaces(supplemental) {
+        const merged = [...places];
+        for (const place of supplemental) {
+          const duplicate = merged.some(existing =>
+            existing.type === place.type &&
+            haversineMeters(existing.lat, existing.lng, place.lat, place.lng) <= 22 &&
+            ((existing.address && place.address && existing.address === place.address) ||
+              (existing.name === place.name && !["公用飲水機 / 直飲台", "行人垃圾桶 / 清潔箱"].includes(existing.name)))
+          );
+          if (!duplicate) merged.push(place);
+        }
+        places = merged;
       }
 
       // 篩選按鈕
@@ -895,6 +1017,7 @@
 
       // 初始渲染
       renderAll();
+      loadPlacesData();
     })();
   </script>
 </body>

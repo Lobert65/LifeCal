@@ -1,5 +1,5 @@
-const CACHE = "quick-start-v8";
-const FILES = ["./", "index.html", "theme.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "財富階梯.html", "可負擔房價試算.html", "飲水機垃圾桶查詢.html"];
+const CACHE = "quick-start-v9";
+const FILES = ["./", "index.html", "theme.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "財富階梯.html", "可負擔房價試算.html", "飲水機垃圾桶查詢.html", "data/places.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)

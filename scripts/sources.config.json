@@ -1,0 +1,81 @@
+{
+  "data_taipei_api_url": "https://data.taipei/api/v1/dataset/{dataset_id}?scope=resourceAquire",
+  "sources": [
+    {
+      "id": "taipei_bins",
+      "name": "臺北市行人專用清潔箱",
+      "kind": "data_taipei",
+      "dataset_id": "a835f3ba-7f50-4b0d-91a6-9df128632d1c",
+      "enabled": true,
+      "type": "waste_basket",
+      "city": "臺北市",
+      "format": "auto",
+      "cache_file": "data/source-cache/taipei_bins.json",
+      "field_aliases": {
+        "id": ["編號", "資料編號", "清潔箱編號", "id"],
+        "name": ["名稱", "設施名稱", "清潔箱名稱", "name"],
+        "lat": ["緯度", "latitude", "lat", "y"],
+        "lng": ["經度", "longitude", "lon", "lng", "x"],
+        "district": ["行政區", "區", "鄉鎮市區", "district"],
+        "address": ["地址", "設置地址", "address"]
+      }
+    },
+    {
+      "id": "taipei_water",
+      "name": "臺北市所屬直飲臺",
+      "kind": "data_taipei",
+      "dataset_id": "155999f2-3c5d-486b-af58-d7f4c0b0a4c9",
+      "enabled": true,
+      "type": "drinking_water",
+      "city": "臺北市",
+      "format": "auto",
+      "cache_file": "data/source-cache/taipei_water.json",
+      "field_aliases": {
+        "id": ["編號", "資料編號", "設施編號", "id"],
+        "name": ["名稱", "設施名稱", "直飲臺名稱", "name"],
+        "lat": ["緯度", "latitude", "lat", "y"],
+        "lng": ["經度", "longitude", "lon", "lng", "x"],
+        "city": ["縣市", "縣市名稱", "city"],
+        "district": ["行政區", "區", "鄉鎮市區", "district"],
+        "address": ["地址", "設置地址", "address"]
+      }
+    },
+    {
+      "id": "moenv_water_ref",
+      "name": "環境部飲用水設備參考 DWS_P_07",
+      "kind": "direct",
+      "dataset_code": "DWS_P_07",
+      "url": "",
+      "enabled": false,
+      "required": false,
+      "type": "drinking_water",
+      "city": "",
+      "format": "auto",
+      "cache_file": "data/source-cache/moenv_water_ref.json",
+      "field_aliases": {}
+    },
+    {
+      "id": "ntpc_tyc_kl_bins",
+      "name": "新北／桃園／基隆清潔箱 adapter",
+      "kind": "direct",
+      "url": "",
+      "enabled": false,
+      "required": false,
+      "type": "waste_basket",
+      "city": "",
+      "format": "auto",
+      "field_aliases": {}
+    },
+    {
+      "id": "osm_overpass",
+      "name": "OpenStreetMap Overpass 補充資料",
+      "kind": "overpass",
+      "enabled": true
+    }
+  ],
+  "overpass_endpoints": [
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+  ]
+}
