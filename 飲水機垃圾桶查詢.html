@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <script src="theme.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>北北基桃飲水機與垃圾桶查詢</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b6e8f" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="飲水機垃圾桶查詢" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08090a;
+      --card: #101113;
+      --raise: #18191d;
+      --hover: #1f2228;
+      --fg: #eef0f2;
+      --fg-body: #cbd5e1;
+      --muted: #8a8f98;
+      --line: #222429;
+      --line-strong: #32363f;
+      --accent: #2dd4bf;
+      --accent-solid: #0f766e;
+      --accent-mid: #0d9488;
+      --accent-tint: rgba(20, 184, 166, 0.1);
+      --accent-tint-border: rgba(20, 184, 166, 0.35);
+      --accent-glow: rgba(20, 184, 166, 0.28);
+      --water: #38bdf8;
+      --water-tint: rgba(56, 189, 248, 0.12);
+      --water-border: rgba(56, 189, 248, 0.35);
+      --trash: #fb923c;
+      --trash-tint: rgba(251, 146, 60, 0.12);
+      --trash-border: rgba(251, 146, 60, 0.35);
+      --good: #4cb782;
+      --warn: #f2c94c;
+      --bad: #eb5757;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    :root[data-mode="light"] {
+      color-scheme: light;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --raise: #f8fafc;
+      --hover: #f1f5f9;
+      --fg: #0f172a;
+      --fg-body: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #0f766e;
+      --accent-solid: #0f766e;
+      --accent-mid: #14b8a6;
+      --accent-tint: #f0fdfa;
+      --accent-tint-border: #99f6e4;
+      --accent-glow: rgba(15, 118, 110, 0.22);
+      --water: #0284c7;
+      --water-tint: #f0f9ff;
+      --water-border: #bae6fd;
+      --trash: #c2410c;
+      --trash-tint: #fff7ed;
+      --trash-border: #fed7aa;
+      --good: #1e7f52;
+      --warn: #8f6400;
+      --bad: #c43535;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-synthesis: none;
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.55 var(--font);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      min-height: 100vh;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+
+    .container { max-width: 1060px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    header .back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+
+    .region-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-tint);
+      border: 1px solid var(--accent-tint-border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .interactive-btn {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .interactive-btn:active { transform: scale(0.97); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    @media (min-width: 860px) {
+      .layout {
+        grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+        align-items: start;
+      }
+      .sidebar { position: sticky; top: 16px; }
+    }
+
+    .sidebar { display: grid; gap: 14px; min-width: 0; }
+    .map-col { display: grid; gap: 14px; min-width: 0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seg-control {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .seg-btn {
+      height: 36px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--raise);
+      color: var(--muted);
+      font: 500 0.82rem var(--font);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .seg-btn:hover { color: var(--fg); border-color: var(--line-strong); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: #fff;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .gps-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--accent-solid);
+      background: var(--accent-tint);
+      color: var(--accent);
+      font: 600 0.85rem var(--font);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .gps-btn:hover { background: var(--accent-solid); color: #fff; }
+    .gps-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .scan-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--raise);
+      color: var(--fg);
+      font: 500 0.82rem var(--font);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .scan-btn:hover { border-color: var(--muted); background: var(--hover); }
+    .scan-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .city-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .city-chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--raise);
+      color: var(--muted);
+      font: 500 0.78rem var(--font);
+      cursor: pointer;
+    }
+    .city-chip:hover { color: var(--fg); border-color: var(--line-strong); }
+    .city-chip.active {
+      border-color: var(--accent-tint-border);
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    .status-bar {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 20px;
+    }
+    .status-bar .count-badges {
+      display: inline-flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .dot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.water { background: var(--water); }
+    .dot.trash { background: var(--trash); }
+
+    .map-card { padding: 0; overflow: hidden; position: relative; }
+    #map {
+      width: 100%;
+      height: 440px;
+      background: var(--raise);
+      z-index: 1;
+    }
+    :root:not([data-mode="light"]) .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.85);
+    }
+    @media (min-width: 860px) {
+      #map { height: 560px; }
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--card);
+    }
+    .legend-items { display: flex; align-items: center; gap: 14px; }
+
+    .list-wrap {
+      display: grid;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .place-item {
+      width: 100%;
+      text-align: left;
+      background: var(--raise);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+      transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+    }
+    .place-item:hover {
+      background: var(--hover);
+      border-color: var(--line-strong);
+    }
+    .place-item.selected {
+      border-color: var(--accent-solid);
+      background: var(--accent-tint);
+    }
+
+    .place-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .place-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .place-dist {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .place-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .type-pill.water {
+      color: var(--water);
+      background: var(--water-tint);
+      border: 1px solid var(--water-border);
+    }
+    .type-pill.trash {
+      color: var(--trash);
+      background: var(--trash-tint);
+      border: 1px solid var(--trash-border);
+    }
+
+    .empty-state {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    /* Leaflet dark/light popup theme adaptation */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: var(--card);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+      font-family: var(--font);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      min-width: 190px;
+    }
+    .popup-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      margin: 4px 0 2px;
+      color: var(--fg);
+    }
+    .popup-sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 8px;
+    }
+    .popup-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--accent-solid);
+      color: #fff !important;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .popup-nav:hover { opacity: 0.92; }
+
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      font-size: 13px;
+      line-height: 1;
+    }
+    .custom-pin.water { background: #0284c7; color: #fff; }
+    .custom-pin.trash { background: #ea580c; color: #fff; }
+
+    .user-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 5px rgba(45, 212, 191, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <a href="index.html" class="back" aria-label="返回首頁">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+        </a>
+        <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
+        <h1>飲水機與垃圾桶查詢</h1>
+      </div>
+      <span class="region-tag">北北基桃</span>
+    </header>
+
+    <main class="layout">
+      <div class="sidebar">
+        <section class="card" aria-label="查詢條件">
+          <div class="section-title">
+            <span>查詢類別</span>
+          </div>
+          <div class="seg-control" role="group" aria-label="篩選設施類型">
+            <button type="button" class="seg-btn interactive-btn" data-filter="all" aria-pressed="true">全部顯示</button>
+            <button type="button" class="seg-btn interactive-btn" data-filter="water" aria-pressed="false">💧 飲水機</button>
+            <button type="button" class="seg-btn interactive-btn" data-filter="trash" aria-pressed="false">🗑 垃圾桶</button>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="gpsBtn" class="gps-btn interactive-btn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+              <span>依現在地點搜尋</span>
+            </button>
+            <button type="button" id="scanBtn" class="scan-btn interactive-btn">搜尋此區域</button>
+          </div>
+
+          <div class="city-row" role="group" aria-label="快速切換縣市">
+            <button type="button" class="city-chip interactive-btn active" data-city="taipei">台北市</button>
+            <button type="button" class="city-chip interactive-btn" data-city="newtaipei">新北市</button>
+            <button type="button" class="city-chip interactive-btn" data-city="keelung">基隆市</button>
+            <button type="button" class="city-chip interactive-btn" data-city="taoyuan">桃園市</button>
+          </div>
+
+          <div class="status-bar">
+            <span id="statusText">已載入北北基桃示範點位，可移動地圖搜尋更多</span>
+            <span class="count-badges">
+              <span class="dot-badge"><i class="dot water"></i><span id="waterCount">0</span></span>
+              <span class="dot-badge"><i class="dot trash"></i><span id="trashCount">0</span></span>
+            </span>
+          </div>
+        </section>
+
+        <section class="card" aria-label="附近點位列表">
+          <div class="section-title">
+            <span id="listTitle">附近點位（依距離排序）</span>
+            <span id="totalBadge" style="font-weight:500;">0 筆</span>
+          </div>
+          <div id="placeList" class="list-wrap"></div>
+        </section>
+      </div>
+
+      <div class="map-col">
+        <section class="card map-card" aria-label="北北基桃地圖檢視">
+          <div id="map"></div>
+          <div class="map-legend">
+            <div class="legend-items">
+              <span class="dot-badge"><i class="dot water"></i>公用飲水機</span>
+              <span class="dot-badge"><i class="dot trash"></i>行人垃圾桶</span>
+            </div>
+            <span>資料來源：OpenStreetMap 即時圖資 ＋ 常用公共點位</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      // 北北基桃範圍限制
+      const REGION_BOUNDS = L.latLngBounds([24.75, 120.95], [25.32, 122.05]);
+      const CITY_CENTERS = {
+        taipei:    { lat: 25.0478, lng: 121.5170, zoom: 14, label: "台北市" },
+        newtaipei: { lat: 25.0143, lng: 121.4637, zoom: 14, label: "新北市" },
+        keelung:   { lat: 25.1319, lng: 121.7392, zoom: 14, label: "基隆市" },
+        taoyuan:   { lat: 24.9892, lng: 121.3135, zoom: 14, label: "桃園市" }
+      };
+
+      // 內建北北基桃常見公用飲水機與行人垃圾桶基準點位（離線與首次開啟即時可用）
+      const BASE_PLACES = [
+        // 台北市 - 飲水機
+        { id: "b-w-1", type: "water", name: "台北車站 B1 捷運大廳飲水機", city: "台北市", note: "近淡水信義線／板南線轉乘閘門", lat: 25.0477, lng: 121.5171 },
+        { id: "b-w-2", type: "water", name: "大安森林公園 露天音樂台旁直飲台", city: "台北市", note: "北市公園處直飲台", lat: 25.0297, lng: 121.5356 },
+        { id: "b-w-3", type: "water", name: "捷運市政府站 2號出口內飲水機", city: "台北市", note: "站內付費區外即可取用", lat: 25.0412, lng: 121.5652 },
+        { id: "b-w-4", type: "water", name: "捷運西門站 6號出口旁飲水機", city: "台北市", note: "站體大廳層", lat: 25.0421, lng: 121.5082 },
+        { id: "b-w-5", type: "water", name: "華山1914文創園區 服務中心旁飲水機", city: "台北市", note: "中四B館旁公廁外", lat: 25.0441, lng: 121.5293 },
+        { id: "b-w-6", type: "water", name: "松山文創園區 西向製菸工廠飲水機", city: "台北市", note: "一樓走廊公共區", lat: 25.0439, lng: 121.5605 },
+        { id: "b-w-7", type: "water", name: "大稻埕碼頭 河濱自行車道直飲台", city: "台北市", note: "五號水門旁廣場", lat: 25.0566, lng: 121.5078 },
+        { id: "b-w-8", type: "water", name: "捷運中山站 地下書街飲水機", city: "台北市", note: "R7出口附近", lat: 25.0527, lng: 121.5204 },
+        // 台北市 - 行人垃圾桶
+        { id: "b-t-1", type: "trash", name: "台北車站 南一門外行人清潔箱", city: "台北市", note: "忠孝西路側人行道", lat: 25.0467, lng: 121.5174 },
+        { id: "b-t-2", type: "trash", name: "西門町 徒步區漢中街口清潔箱", city: "台北市", note: "捷運6號出口旁", lat: 25.0427, lng: 121.5074 },
+        { id: "b-t-3", type: "trash", name: "信義威秀 徒步區行人清潔箱", city: "台北市", note: "松壽路20巷口", lat: 25.0355, lng: 121.5671 },
+        { id: "b-t-4", type: "trash", name: "捷運忠孝復興站 SOGO 前清潔箱", city: "台北市", note: "忠孝東路四段人行道", lat: 25.0416, lng: 121.5446 },
+        { id: "b-t-5", type: "trash", name: "公館商圈 羅斯福路四段清潔箱", city: "台北市", note: "捷運公館站1號出口外", lat: 25.0149, lng: 121.5342 },
+        { id: "b-t-6", type: "trash", name: "饒河街觀光夜市 入口牌樓清潔箱", city: "台北市", note: "八德路四段側", lat: 25.0507, lng: 121.5776 },
+        // 新北市 - 飲水機
+        { id: "b-w-9", type: "water", name: "板橋車站 B1 環狀線轉乘區飲水機", city: "新北市", note: "近東側通道", lat: 25.0141, lng: 121.4637 },
+        { id: "b-w-10", type: "water", name: "新北大都會公園 幸福水漾園區直飲台", city: "新北市", note: "近捷運三重站1A出口", lat: 25.0558, lng: 121.4823 },
+        { id: "b-w-11", type: "water", name: "淡水老街 捷運淡水站旅遊服務中心旁", city: "新北市", note: "1號出口外廣場", lat: 25.1678, lng: 121.4455 },
+        { id: "b-w-12", type: "water", name: "中和四號公園 國立台灣圖書館前直飲台", city: "新北市", note: "公園步道旁", lat: 25.0014, lng: 121.5122 },
+        // 新北市 - 行人垃圾桶
+        { id: "b-t-7", type: "trash", name: "板橋府中商圈 重慶路行人清潔箱", city: "新北市", note: "捷運府中站1號出口廣場", lat: 25.0086, lng: 121.4593 },
+        { id: "b-t-8", type: "trash", name: "淡水金色水岸 渡船頭旁清潔箱", city: "新北市", note: "中正路河岸步道", lat: 25.1695, lng: 121.4399 },
+        { id: "b-t-9", type: "trash", name: "新莊廟街 新莊路行人清潔箱", city: "新北市", note: "近捷運新莊站2號出口", lat: 25.0352, lng: 121.4526 },
+        { id: "b-t-10", type: "trash", name: "永和樂華夜市 永平路口清潔箱", city: "新北市", note: "中山路一段口", lat: 25.0083, lng: 121.5125 },
+        // 基隆市 - 飲水機與垃圾桶
+        { id: "b-w-13", type: "water", name: "基隆車站 南站大廳飲水機", city: "基隆市", note: "售票處旁", lat: 25.1319, lng: 121.7391 },
+        { id: "b-w-14", type: "water", name: "基隆海洋廣場 遊客中心旁飲水機", city: "基隆市", note: "忠一路側", lat: 25.1306, lng: 121.7418 },
+        { id: "b-t-11", type: "trash", name: "基隆廟口夜市 仁三路口清潔箱", city: "基隆市", note: "愛三路與仁三路交叉口", lat: 25.1282, lng: 121.7434 },
+        { id: "b-t-12", type: "trash", name: "基隆海洋廣場 木棧道旁清潔箱", city: "基隆市", note: "近港務局前人行道", lat: 25.1312, lng: 121.7422 },
+        // 桃園市 - 飲水機與垃圾桶
+        { id: "b-w-15", type: "water", name: "桃園車站 大廳層公共飲水機", city: "桃園市", note: "近前站出口閘門", lat: 24.9892, lng: 121.3135 },
+        { id: "b-w-16", type: "water", name: "桃園藝文廣場 展演中心旁飲水機", city: "桃園市", note: "中正路側廣場", lat: 25.0167, lng: 121.3005 },
+        { id: "b-w-17", type: "water", name: "中壢老街溪河川教育中心旁直飲台", city: "桃園市", note: "河岸步道旁", lat: 24.9566, lng: 121.2194 },
+        { id: "b-t-13", type: "trash", name: "桃園車站 前站大同路口清潔箱", city: "桃園市", note: "中正路人行道", lat: 24.9898, lng: 121.3132 },
+        { id: "b-t-14", type: "trash", name: "中壢車站 前站中正路清潔箱", city: "桃園市", note: "中和路與中正路口", lat: 24.9537, lng: 121.2255 },
+        { id: "b-t-15", type: "trash", name: "桃園藝文園區 南平路口清潔箱", city: "桃園市", note: "綠園道旁", lat: 25.0174, lng: 121.3016 }
+      ];
+
+      let places = [...BASE_PLACES];
+      let currentFilter = "all"; // 'all' | 'water' | 'trash'
+      let refLatLng = L.latLng(CITY_CENTERS.taipei.lat, CITY_CENTERS.taipei.lng);
+      let userMarker = null;
+      let userCircle = null;
+      let selectedId = null;
+      const markersById = new Map();
+
+      // 初始化 Leaflet 地圖
+      const map = L.map("map", {
+        center: [CITY_CENTERS.taipei.lat, CITY_CENTERS.taipei.lng],
+        zoom: CITY_CENTERS.taipei.zoom,
+        maxBounds: REGION_BOUNDS.pad(0.1),
+        minZoom: 10
+      });
+
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+        maxZoom: 19
+      }).addTo(map);
+
+      const markersLayer = L.layerGroup().addTo(map);
+
+      function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatDistance(m) {
+        if (m < 1000) return `${Math.round(m)} m`;
+        return `${(m / 1000).toFixed(1)} km`;
+      }
+
+      function esc(str) {
+        return String(str || "").replace(/[&<>"']/g, c => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[c]);
+      }
+
+      function createPinIcon(type) {
+        const emoji = type === "water" ? "💧" : "🗑";
+        return L.divIcon({
+          className: "",
+          html: `<div class="custom-pin ${type}">${emoji}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14]
+        });
+      }
+
+      function getFilteredSortedPlaces() {
+        const filtered = places.filter(p => currentFilter === "all" || p.type === currentFilter);
+        return filtered
+          .map(p => ({
+            ...p,
+            dist: haversineMeters(refLatLng.lat, refLatLng.lng, p.lat, p.lng)
+          }))
+          .sort((a, b) => a.dist - b.dist);
+      }
+
+      function renderAll() {
+        const items = getFilteredSortedPlaces();
+        const waterTotal = items.filter(p => p.type === "water").length;
+        const trashTotal = items.filter(p => p.type === "trash").length;
+        document.getElementById("waterCount").textContent = waterTotal;
+        document.getElementById("trashCount").textContent = trashTotal;
+        document.getElementById("totalBadge").textContent = `${items.length} 筆`;
+
+        markersLayer.clearLayers();
+        markersById.clear();
+
+        items.forEach(p => {
+          const typeLabel = p.type === "water" ? "💧 公用飲水機" : "🗑 行人垃圾桶";
+          const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+          const popupHtml = `
+            <div>
+              <span class="type-pill ${p.type}">${typeLabel}</span>
+              <div class="popup-title">${esc(p.name)}</div>
+              <div class="popup-sub">${esc(p.city || "北北基桃")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
+              <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
+            </div>
+          `;
+          const marker = L.marker([p.lat, p.lng], { icon: createPinIcon(p.type) })
+            .bindPopup(popupHtml)
+            .addTo(markersLayer);
+          marker.on("click", () => {
+            selectedId = p.id;
+            highlightListSelection();
+          });
+          markersById.set(p.id, marker);
+        });
+
+        renderList(items.slice(0, 60));
+      }
+
+      function highlightListSelection() {
+        document.querySelectorAll(".place-item").forEach(el => {
+          el.classList.toggle("selected", el.dataset.id === selectedId);
+        });
+      }
+
+      function renderList(items) {
+        const listEl = document.getElementById("placeList");
+        if (!items.length) {
+          listEl.innerHTML = `<div class="empty-state">目前篩選條件下尚無點位，請移動地圖後點選「搜尋此區域」。</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map(p => {
+          const typeText = p.type === "water" ? "💧 飲水機" : "🗑 垃圾桶";
+          return `
+            <button type="button" class="place-item${p.id === selectedId ? " selected" : ""}" data-id="${esc(p.id)}">
+              <div class="place-top">
+                <span class="place-name">${esc(p.name)}</span>
+                <span class="place-dist">${formatDistance(p.dist)}</span>
+              </div>
+              <div class="place-meta">
+                <span class="type-pill ${p.type}">${typeText}</span>
+                <span>${esc(p.city || "北北基桃")}</span>
+                ${p.note ? `<span>· ${esc(p.note)}</span>` : ""}
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll(".place-item").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.id;
+            selectedId = id;
+            highlightListSelection();
+            const marker = markersById.get(id);
+            if (marker) {
+              map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: true });
+              marker.openPopup();
+            }
+          });
+        });
+      }
+
+      // Overpass API (OpenStreetMap) 即時查詢目前地圖範圍或定位半徑
+      async function fetchOverpassAround(lat, lng, radiusMeters) {
+        const statusEl = document.getElementById("statusText");
+        const scanBtn = document.getElementById("scanBtn");
+        scanBtn.disabled = true;
+        statusEl.textContent = "正在搜尋附近 OpenStreetMap 圖資...";
+
+        const query = `
+          [out:json][timeout:12];
+          (
+            node["amenity"="drinking_water"](around:${radiusMeters},${lat},${lng});
+            node["drinking_water"="yes"](around:${radiusMeters},${lat},${lng});
+            node["amenity"="waste_basket"](around:${radiusMeters},${lat},${lng});
+          );
+          out body 120;
+        `;
+
+        try {
+          const res = await fetch("https://overpass-api.de/api/interpreter", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+            body: "data=" + encodeURIComponent(query)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const elements = Array.isArray(data.elements) ? data.elements : [];
+
+          const osmPlaces = [];
+          for (const el of elements) {
+            if (typeof el.lat !== "number" || typeof el.lon !== "number") continue;
+            if (!REGION_BOUNDS.contains([el.lat, el.lon])) continue;
+            const tags = el.tags || {};
+            const isWater = tags.amenity === "drinking_water" || tags.drinking_water === "yes";
+            const isTrash = tags.amenity === "waste_basket";
+            if (!isWater && !isTrash) continue;
+
+            const type = isWater ? "water" : "trash";
+            const defaultName = type === "water" ? "公用飲水機 / 直飲台" : "行人垃圾桶 / 清潔箱";
+            const name = tags.name || tags["name:zh"] || tags.operator || defaultName;
+            const city = tags["addr:city"] || "北北基桃";
+            const note = tags.description || tags.location || tags["addr:street"] || "OSM 即時圖資";
+
+            osmPlaces.push({
+              id: `osm-${el.id}`,
+              type,
+              name,
+              city,
+              note,
+              lat: el.lat,
+              lng: el.lon
+            });
+          }
+
+          // 合併並依 id 去重
+          const mapById = new Map(BASE_PLACES.map(p => [p.id, p]));
+          osmPlaces.forEach(p => mapById.set(p.id, p));
+          places = Array.from(mapById.values());
+
+          statusEl.textContent = osmPlaces.length
+            ? `已更新 ${osmPlaces.length} 筆周邊即時圖資`
+            : "此區暫無額外 OSM 圖資，顯示內建點位";
+          renderAll();
+        } catch (err) {
+          statusEl.textContent = "即時圖資連線逾時，目前顯示內建北北基桃點位";
+          renderAll();
+        } finally {
+          scanBtn.disabled = false;
+        }
+      }
+
+      // 篩選按鈕
+      document.querySelectorAll("[data-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll("[data-filter]").forEach(b => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          renderAll();
+        });
+      });
+
+      // 縣市快速切換
+      document.querySelectorAll("[data-city]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cfg = CITY_CENTERS[btn.dataset.city];
+          if (!cfg) return;
+          document.querySelectorAll("[data-city]").forEach(b => b.classList.toggle("active", b === btn));
+          refLatLng = L.latLng(cfg.lat, cfg.lng);
+          document.getElementById("listTitle").textContent = `${cfg.label}周邊點位（依距離排序）`;
+          map.setView([cfg.lat, cfg.lng], cfg.zoom, { animate: true });
+          renderAll();
+        });
+      });
+
+      // 搜尋目前地圖中心區域
+      document.getElementById("scanBtn").addEventListener("click", () => {
+        const center = map.getCenter();
+        refLatLng = center;
+        document.getElementById("listTitle").textContent = "目前地圖區域點位（依距離排序）";
+        fetchOverpassAround(center.lat, center.lng, 2000);
+      });
+
+      // 依現在地點搜尋 (GPS)
+      document.getElementById("gpsBtn").addEventListener("click", () => {
+        const gpsBtn = document.getElementById("gpsBtn");
+        const statusEl = document.getElementById("statusText");
+        if (!navigator.geolocation) {
+          statusEl.textContent = "此瀏覽器不支援定位功能，請改用地圖瀏覽";
+          return;
+        }
+        gpsBtn.disabled = true;
+        statusEl.textContent = "正在取得現在位置...";
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            gpsBtn.disabled = false;
+            const { latitude, longitude } = pos.coords;
+            refLatLng = L.latLng(latitude, longitude);
+            if (userMarker) map.removeLayer(userMarker);
+            if (userCircle) map.removeLayer(userCircle);
+
+            userMarker = L.marker([latitude, longitude], {
+              icon: L.divIcon({ className: "", html: '<div class="user-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] })
+            }).addTo(map).bindPopup("您的目前位置");
+            userCircle = L.circle([latitude, longitude], {
+              radius: 1500,
+              color: "#2dd4bf",
+              weight: 1,
+              fillColor: "#2dd4bf",
+              fillOpacity: 0.08
+            }).addTo(map);
+
+            map.setView([latitude, longitude], 15, { animate: true });
+            document.getElementById("listTitle").textContent = "現在位置附近點位（依距離排序）";
+            document.querySelectorAll("[data-city]").forEach(b => b.classList.remove("active"));
+            fetchOverpassAround(latitude, longitude, 1800);
+          },
+          () => {
+            gpsBtn.disabled = false;
+            statusEl.textContent = "無法取得定位權限，請改用縣市按鈕或移動地圖搜尋";
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+        );
+      });
+
+      // 初始渲染
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
