@@ -600,7 +600,7 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
               <span>依現在地點搜尋</span>
             </button>
-            <button type="button" id="scanBtn" class="scan-btn interactive-btn" title="手動向 OpenStreetMap Overpass 查詢此區域">補充搜尋 OSM</button>
+            <button type="button" id="scanBtn" class="scan-btn interactive-btn" title="重新載入資料並更新目前地圖範圍的 OSM 點位">手動更新</button>
           </div>
 
           <div class="city-row" role="group" aria-label="快速切換縣市">
@@ -824,6 +824,7 @@
           ...place,
           type: place.type === "drinking_water" ? "water" : "trash",
           note: place.note || place.address || place.district || "",
+          openingHours: place.opening_hours || "",
           city: place.city || "雙北"
         };
       }
@@ -857,7 +858,8 @@
           <div>
             <span class="type-pill ${p.type}">${typeLabel}</span>
             <div class="popup-title">${esc(p.name)}</div>
-            <div class="popup-sub">${esc(p.city || "雙北")}${p.note ? " · " + esc(p.note) : ""} · 距離 ${formatDistance(p.dist)}</div>
+            <div class="popup-sub">${esc(p.city || "雙北")}${p.note ? " · 備註：${esc(p.note)}" : ""} · 距離 ${formatDistance(p.dist)}</div>
+            ${p.openingHours ? `<div class="popup-sub">場所開放時間：${esc(p.openingHours)}</div>` : ""}
             <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
           </div>
         `;
@@ -956,6 +958,7 @@
                 <span class="type-pill ${p.type}">${typeText}</span>
                 <span>${esc(p.city || "雙北")}</span>
                 ${p.note ? `<span>· ${esc(p.note)}</span>` : ""}
+                ${p.openingHours ? `<span>· 開放時間：${esc(p.openingHours)}</span>` : ""}
               </div>
             </button>
           `;
@@ -992,13 +995,16 @@
         }
       }
 
-      async function loadPlacesData() {
+      async function loadPlacesData(forceRefresh = false) {
         const statusEl = document.getElementById("statusText");
         const cached = readLocalCache(DATA_CACHE_KEY);
         try {
           const headers = {};
-          if (cached && cached.etag) headers["If-None-Match"] = cached.etag;
-          const response = await fetch("./data/places.json", { cache: "no-cache", headers });
+          if (!forceRefresh && cached && cached.etag) headers["If-None-Match"] = cached.etag;
+          const response = await fetch("./data/places.json", {
+            cache: forceRefresh ? "no-store" : "no-cache",
+            headers
+          });
           let data;
           let etag = response.headers.get("ETag") || "";
           if (response.status === 304 && cached) {
@@ -1011,7 +1017,10 @@
           if (!data || !Array.isArray(data.places)) throw new Error("資料格式不正確");
           places = onlyShuangbei(data.places.map(fromDataPlace));
           saveLocalCache(DATA_CACHE_KEY, { savedAt: Date.now(), etag, version: data.meta?.generated_at || "", data });
-          statusEl.textContent = `已載入靜態資料 ${places.length} 筆`;
+          const updatedAt = data.meta?.generated_at
+            ? new Date(data.meta.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })
+            : "";
+          statusEl.textContent = `已載入靜態資料 ${places.length} 筆${updatedAt ? `（資料更新：${updatedAt}）` : ""}`;
           renderAll();
         } catch (error) {
           if (cached && cached.data && Array.isArray(cached.data.places)) {
@@ -1025,18 +1034,18 @@
       }
 
       // Overpass is an opt-in supplement; area responses are cached for 24 hours.
-      async function fetchOverpassAround(lat, lng, radiusMeters) {
+      async function fetchOverpassAround(lat, lng, radiusMeters, forceRefresh = false) {
         const statusEl = document.getElementById("statusText");
         const scanBtn = document.getElementById("scanBtn");
         const cacheKey = `${OVERPASS_CACHE_KEY}:${lat.toFixed(2)}:${lng.toFixed(2)}:${radiusMeters}`;
         const cached = readLocalCache(cacheKey);
-        if (cached && Array.isArray(cached.places)) {
+        if (!forceRefresh && cached && Array.isArray(cached.places)) {
           mergeSupplementalPlaces(cached.places);
           statusEl.textContent = `使用此區域 24 小時 OSM 快取（${cached.places.length} 筆）`;
           renderAll();
           return;
         }
-        if (Date.now() - lastOverpassRequestAt < OVERPASS_COOLDOWN_MS) {
+        if (!forceRefresh && Date.now() - lastOverpassRequestAt < OVERPASS_COOLDOWN_MS) {
           statusEl.textContent = "OSM 查詢冷卻中，請稍後再試";
           return;
         }
@@ -1048,10 +1057,13 @@
           [out:json][timeout:20];
           (
             node["amenity"="drinking_water"](around:${radiusMeters},${lat},${lng});
+            way["amenity"="drinking_water"](around:${radiusMeters},${lat},${lng});
             node["drinking_water"="yes"](around:${radiusMeters},${lat},${lng});
+            way["drinking_water"="yes"](around:${radiusMeters},${lat},${lng});
             node["amenity"="waste_basket"](around:${radiusMeters},${lat},${lng});
+            way["amenity"="waste_basket"](around:${radiusMeters},${lat},${lng});
           );
-          out body;
+          out center tags;
         `;
 
         try {
@@ -1065,8 +1077,9 @@
           const elements = Array.isArray(data.elements) ? data.elements : [];
           const osmPlaces = [];
           for (const el of elements) {
-            if (typeof el.lat !== "number" || typeof el.lon !== "number") continue;
-            if (!REGION_BOUNDS.contains([el.lat, el.lon])) continue;
+            const coords = el.center || el;
+            if (typeof coords.lat !== "number" || typeof coords.lon !== "number") continue;
+            if (!REGION_BOUNDS.contains([coords.lat, coords.lon])) continue;
             const tags = el.tags || {};
             const isWater = tags.amenity === "drinking_water" || tags.drinking_water === "yes";
             const isTrash = tags.amenity === "waste_basket";
@@ -1079,8 +1092,8 @@
               city: tags["addr:city"] || "雙北",
               note: tags.description || tags.location || tags["addr:street"] || "OSM 即時圖資",
               address: tags["addr:street"] || "",
-              lat: el.lat,
-              lng: el.lon,
+              lat: coords.lat,
+              lng: coords.lon,
               source: "osm",
               source_id: `${el.type || "node"}/${el.id}`
             });
@@ -1104,9 +1117,10 @@
         for (const place of onlyShuangbei(supplemental)) {
           const duplicate = merged.some(existing =>
             existing.type === place.type &&
-            haversineMeters(existing.lat, existing.lng, place.lat, place.lng) <= 22 &&
-            ((existing.address && place.address && existing.address === place.address) ||
-              (existing.name === place.name && !["公用飲水機 / 直飲台", "行人垃圾桶 / 清潔箱"].includes(existing.name)))
+            (existing.source_id && existing.source_id === place.source_id ||
+              haversineMeters(existing.lat, existing.lng, place.lat, place.lng) <= 22 &&
+              ((existing.address && place.address && existing.address === place.address) ||
+                (existing.name === place.name && !["公用飲水機 / 直飲台", "行人垃圾桶 / 清潔箱"].includes(existing.name))))
           );
           if (!duplicate) merged.push(place);
         }
@@ -1144,10 +1158,17 @@
       });
 
       // 搜尋目前地圖中心區域
-      document.getElementById("scanBtn").addEventListener("click", () => {
+      document.getElementById("scanBtn").addEventListener("click", async () => {
         const center = map.getCenter();
         document.getElementById("listTitle").textContent = "目前地圖區域點位（依距離排序）";
-        fetchOverpassAround(center.lat, center.lng, 2000);
+        const scanBtn = document.getElementById("scanBtn");
+        scanBtn.disabled = true;
+        try {
+          await loadPlacesData(true);
+          await fetchOverpassAround(center.lat, center.lng, 2000, true);
+        } finally {
+          scanBtn.disabled = false;
+        }
       });
 
       // 依現在地點搜尋 (GPS)

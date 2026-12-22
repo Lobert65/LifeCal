@@ -12,9 +12,9 @@ import build_places
 class BuildPlacesTests(unittest.TestCase):
     def test_existing_offline_seed_has_expected_counts(self):
         places = build_places.parse_base_places()
-        self.assertEqual(len(places), 32)
-        self.assertEqual(sum(p["type"] == "drinking_water" for p in places), 17)
-        self.assertEqual(sum(p["type"] == "waste_basket" for p in places), 15)
+        self.assertEqual(len(places), 22)
+        self.assertEqual(sum(p["type"] == "drinking_water" for p in places), 12)
+        self.assertEqual(sum(p["type"] == "waste_basket" for p in places), 10)
         self.assertTrue(all(p["source"] == "base" for p in places))
 
     def test_duplicate_keeps_official_coordinates_and_osm_tags(self):
@@ -33,6 +33,22 @@ class BuildPlacesTests(unittest.TestCase):
         self.assertEqual(merged[0]["source"], "gov")
         self.assertEqual(merged[0]["lat"], 25.0)
         self.assertIn("osm", merged[0])
+
+    def test_duplicate_official_sources_merge_optional_fields(self):
+        primary = build_places.normalize_place({
+            "id": "old-1", "type": "waste_basket", "name": "清潔箱",
+            "lat": 25.0, "lng": 121.5,
+        }, source="gov", source_id="a-old-1")
+        supplemental = build_places.normalize_place({
+            "id": "new-1", "type": "waste_basket", "name": "清潔箱",
+            "lat": 25.00005, "lng": 121.5, "note": "靠近入口",
+        }, source="gov", source_id="z-new-1")
+
+        merged = build_places.merge_places([primary, supplemental])
+
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["lat"], 25.0)
+        self.assertEqual(merged[0]["note"], "靠近入口")
 
     def test_dedup_uses_type_and_distance(self):
         drinking = build_places.normalize_place({
@@ -86,6 +102,22 @@ class BuildPlacesTests(unittest.TestCase):
         self.assertEqual(len(places), 1)
         self.assertEqual(invalid, 0)
         self.assertEqual(places[0]["source"], "gov")
+
+    def test_taipei_sources_import_bin_notes_and_water_opening_hours(self):
+        sources = {source["id"]: source for source in build_places.load_config()["sources"]}
+        bins, invalid = build_places.normalize_records([{
+            "資料編號": "B1", "設施名稱": "行人清潔箱", "緯度": 25.05, "經度": 121.52,
+            "備註": "靠近公園入口",
+        }], sources["taipei_bins"])
+        water, water_invalid = build_places.normalize_records([{
+            "資料編號": "W1", "設施名稱": "直飲台", "緯度": 25.05, "經度": 121.52,
+            "場所開放時間": "每日 06:00-22:00",
+        }], sources["taipei_water"])
+
+        self.assertEqual(invalid, 0)
+        self.assertEqual(water_invalid, 0)
+        self.assertEqual(bins[0]["note"], "靠近公園入口")
+        self.assertEqual(water[0]["opening_hours"], "每日 06:00-22:00")
 
     def test_taipei_dataset_resource_metadata_fetches_all_csv_resources(self):
         source = next(s for s in build_places.load_config()["sources"] if s["id"] == "taipei_bins")
@@ -171,8 +203,11 @@ class BuildPlacesTests(unittest.TestCase):
     def test_confirmed_source_ids_and_disabled_adapters_are_configured(self):
         config = build_places.load_config()
         sources = {source["id"]: source for source in config["sources"]}
-        self.assertEqual(sources["taipei_bins"]["dataset_id"], "a835f3ba-7f50-4b0d-91a6-9df128632d1c")
-        self.assertEqual(sources["taipei_water"]["dataset_id"], "155999f2-3c5d-486b-af58-d7f4c0b0a4c9")
+        self.assertEqual(sources["taipei_bins_legacy"]["dataset_id"], "a835f3ba-7f50-4b0d-91a6-9df128632d1c")
+        self.assertEqual(sources["taipei_bins"]["dataset_id"], "267d550f-c6ec-46e0-b8af-fd5a464eb098")
+        self.assertEqual(sources["taipei_bins_secondary"]["dataset_id"], "2030d728-9597-437d-81a4-cf2a44c7f114")
+        self.assertEqual(sources["taipei_water_legacy"]["dataset_id"], "155999f2-3c5d-486b-af58-d7f4c0b0a4c9")
+        self.assertEqual(sources["taipei_water"]["dataset_id"], "52538305-ed23-490c-8f67-3efff2d777c3")
         self.assertFalse(sources["ntpc_tyc_kl_bins"]["enabled"])
         self.assertFalse(sources["moenv_water_ref"]["enabled"])
 
@@ -182,7 +217,11 @@ class BuildPlacesTests(unittest.TestCase):
         }))
 
     def test_failed_live_sources_warn_but_base_data_is_written(self):
-        current_data = build_places.OUTPUT_PATH.read_text(encoding="utf-8")
+        base_places = build_places.parse_base_places()
+        current_data = json.dumps({
+            "meta": {"counts": {"total": len(base_places)}},
+            "places": base_places,
+        })
         with tempfile.TemporaryDirectory(dir=build_places.ROOT) as temp_dir:
             output_path = Path(temp_dir) / "places.json"
             output_path.write_text(current_data, encoding="utf-8")
@@ -197,7 +236,7 @@ class BuildPlacesTests(unittest.TestCase):
             payload = json.loads(output_path.read_text(encoding="utf-8"))
 
         self.assertEqual(result, 0)
-        self.assertEqual(payload["meta"]["counts"]["total"], 32)
+        self.assertEqual(payload["meta"]["counts"]["total"], 22)
         self.assertEqual(payload["meta"]["sources_status"]["taipei_bins"]["status"], "failed")
         self.assertEqual(payload["meta"]["sources_status"]["taipei_water"]["status"], "failed")
 

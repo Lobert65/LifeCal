@@ -25,6 +25,8 @@ jobs:
           key: places-source-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
           restore-keys: |
             places-source-cache-${{ runner.os }}-${{ github.ref_name }}-
+      - name: Test places data builder
+        run: python scripts/test_build_places.py
       - name: Build places dataset
         run: python scripts/build_places.py
       - name: Commit and push changes

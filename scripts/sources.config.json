@@ -3,8 +3,8 @@
   "data_taipei_page_url": "https://data.taipei/dataset/detail?id={dataset_id}",
   "sources": [
     {
-      "id": "taipei_bins",
-      "name": "臺北市行人專用清潔箱",
+      "id": "taipei_bins_legacy",
+      "name": "臺北市行人專用清潔箱（原資料集）",
       "kind": "data_taipei",
       "dataset_id": "a835f3ba-7f50-4b0d-91a6-9df128632d1c",
       "enabled": true,
@@ -18,12 +18,53 @@
         "lat": ["緯度", "latitude", "lat", "y"],
         "lng": ["經度", "longitude", "lon", "lng", "x"],
         "district": ["行政區", "區", "鄉鎮市區", "district"],
-        "address": ["地址", "設置地址", "address"]
+        "address": ["地址", "設置地址", "address"],
+        "note": ["備註", "備考", "說明", "note", "remark", "remarks"]
       }
     },
     {
-      "id": "taipei_water",
-      "name": "臺北市所屬直飲臺",
+      "id": "taipei_bins",
+      "name": "臺北市行人專用清潔箱",
+      "kind": "data_taipei",
+      "dataset_id": "267d550f-c6ec-46e0-b8af-fd5a464eb098",
+      "enabled": true,
+      "type": "waste_basket",
+      "city": "臺北市",
+      "format": "auto",
+      "cache_file": "data/source-cache/taipei_bins_2026.json",
+      "field_aliases": {
+        "id": ["編號", "資料編號", "清潔箱編號", "id"],
+        "name": ["名稱", "設施名稱", "清潔箱名稱", "name"],
+        "lat": ["緯度", "latitude", "lat", "y"],
+        "lng": ["經度", "longitude", "lon", "lng", "x"],
+        "district": ["行政區", "區", "鄉鎮市區", "district"],
+        "address": ["地址", "設置地址", "address"],
+        "note": ["備註", "備考", "說明", "note", "remark", "remarks"]
+      }
+    },
+    {
+      "id": "taipei_bins_secondary",
+      "name": "臺北市行人專用清潔箱（補充資料集）",
+      "kind": "data_taipei",
+      "dataset_id": "2030d728-9597-437d-81a4-cf2a44c7f114",
+      "enabled": true,
+      "type": "waste_basket",
+      "city": "臺北市",
+      "format": "auto",
+      "cache_file": "data/source-cache/taipei_bins_secondary.json",
+      "field_aliases": {
+        "id": ["編號", "資料編號", "清潔箱編號", "id"],
+        "name": ["名稱", "設施名稱", "清潔箱名稱", "name"],
+        "lat": ["緯度", "latitude", "lat", "y"],
+        "lng": ["經度", "longitude", "lon", "lng", "x"],
+        "district": ["行政區", "區", "鄉鎮市區", "district"],
+        "address": ["地址", "設置地址", "address"],
+        "note": ["備註", "備考", "說明", "note", "remark", "remarks"]
+      }
+    },
+    {
+      "id": "taipei_water_legacy",
+      "name": "臺北市所屬直飲臺（原資料集）",
       "kind": "data_taipei",
       "dataset_id": "155999f2-3c5d-486b-af58-d7f4c0b0a4c9",
       "enabled": true,
@@ -38,7 +79,29 @@
         "lng": ["經度", "longitude", "lon", "lng", "x"],
         "city": ["縣市", "縣市名稱", "city"],
         "district": ["行政區", "區", "鄉鎮市區", "district"],
-        "address": ["地址", "設置地址", "address"]
+        "address": ["地址", "設置地址", "address"],
+        "opening_hours": ["場所開放時間", "開放時間", "場所開放時段", "開放時段", "opening_hours", "open_hours"]
+      }
+    },
+    {
+      "id": "taipei_water",
+      "name": "臺北市所屬直飲臺",
+      "kind": "data_taipei",
+      "dataset_id": "52538305-ed23-490c-8f67-3efff2d777c3",
+      "enabled": true,
+      "type": "drinking_water",
+      "city": "臺北市",
+      "format": "auto",
+      "cache_file": "data/source-cache/taipei_water_2026.json",
+      "field_aliases": {
+        "id": ["編號", "資料編號", "設施編號", "id"],
+        "name": ["名稱", "設施名稱", "直飲臺名稱", "name"],
+        "lat": ["緯度", "latitude", "lat", "y"],
+        "lng": ["經度", "longitude", "lon", "lng", "x"],
+        "city": ["縣市", "縣市名稱", "city"],
+        "district": ["行政區", "區", "鄉鎮市區", "district"],
+        "address": ["地址", "設置地址", "address"],
+        "opening_hours": ["場所開放時間", "開放時間", "場所開放時段", "開放時段", "opening_hours", "open_hours"]
       }
     },
     {

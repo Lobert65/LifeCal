@@ -66,6 +66,8 @@ DEFAULT_FIELD_ALIASES = {
     "city": ("city", "縣市", "縣市名稱", "縣市別"),
     "district": ("district", "行政區", "區", "鄉鎮市區"),
     "address": ("address", "地址", "設置地址", "設置地點", "地點"),
+    "note": ("note", "備註", "備考", "說明", "remark", "remarks"),
+    "opening_hours": ("opening_hours", "open_hours", "場所開放時間", "開放時間", "場所開放時段", "開放時段"),
 }
 SOURCE_PRIORITY = {"base": 0, "osm": 1, "gov": 2}
 TAIWAN_BOUNDS = (21.5, 119.5, 26.5, 122.5)
@@ -129,17 +131,18 @@ def parse_base_places() -> list[dict[str, Any]]:
         place = normalize_place({
             **values,
             "address": values.get("note", ""),
+            "note": values.get("note", ""),
             "source": "base",
             "source_id": values["id"],
         }, default_city=values.get("city", ""))
         if place:
             base.append(place)
-    if len(base) != 32:
-        raise RuntimeError(f"Expected 32 BASE_PLACES; found {len(base)}")
-    if sum(p["type"] == "drinking_water" for p in base) != 17 or sum(
+    if len(base) != 22:
+        raise RuntimeError(f"Expected 22 BASE_PLACES; found {len(base)}")
+    if sum(p["type"] == "drinking_water" for p in base) != 12 or sum(
         p["type"] == "waste_basket" for p in base
-    ) != 15:
-        raise RuntimeError("BASE_PLACES must contain 17 drinking-water and 15 waste-basket entries")
+    ) != 10:
+        raise RuntimeError("BASE_PLACES must contain 12 drinking-water and 10 waste-basket entries")
     return base
 
 
@@ -211,6 +214,8 @@ def normalize_place(
         "city": city,
         "district": str(raw.get("district") or "").strip(),
         "address": str(raw.get("address") or "").strip(),
+        "note": str(raw.get("note") or "").strip(),
+        "opening_hours": str(raw.get("opening_hours") or "").strip(),
         "source": source,
         "source_id": source_id_text,
         "verified_at": utc_now(),
@@ -567,6 +572,8 @@ def normalize_records(
             "city": values["city"],
             "district": values["district"],
             "address": values["address"],
+            "note": values["note"],
+            "opening_hours": values["opening_hours"],
         }, default_city=str(source.get("city") or ""), source=origin,
             source_id=values["id"] or f"{source['id']}-{index + 1}")
         if place:
@@ -644,6 +651,8 @@ def fetch_overpass(endpoints: list[str]) -> tuple[list[dict[str, Any]], list[str
                 "address": " ".join(filter(None, (
                     tags.get("addr:street"), tags.get("addr:housenumber"),
                 ))),
+                "note": tags.get("description") or tags.get("location") or "",
+                "opening_hours": tags.get("opening_hours") or "",
             }
             place = normalize_place(raw, default_city=CITY_NAMES[city_key], source="osm", source_id=source_id)
             if place:
@@ -683,6 +692,9 @@ def merge_places(places: list[dict[str, Any]]) -> list[dict[str, Any]]:
             merged.append(candidate)
             grid[(lat_cell, lng_cell, candidate["type"])].append(candidate)
             continue
+        for field in ("address", "district", "note", "opening_hours"):
+            if not duplicate.get(field) and candidate.get(field):
+                duplicate[field] = candidate[field]
         if candidate.get("osm"):
             duplicate.setdefault("osm", candidate["osm"])
         duplicate["also_sources"] = sorted(set(duplicate.get("also_sources", [])) | {candidate["source"]})
