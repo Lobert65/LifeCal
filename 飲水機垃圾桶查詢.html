@@ -4,12 +4,12 @@
   <script src="theme.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>雙北飲水機與垃圾桶查詢</title>
+  <title>北北基桃飲水機、垃圾桶與公廁查詢</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0b6e8f" />
   <link rel="icon" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-title" content="飲水機垃圾桶查詢" />
+  <meta name="apple-mobile-web-app-title" content="北北基桃設施查詢" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -38,6 +38,9 @@
       --trash: #fb923c;
       --trash-tint: rgba(251, 146, 60, 0.12);
       --trash-border: rgba(251, 146, 60, 0.35);
+      --toilet: #c4b5fd;
+      --toilet-tint: rgba(196, 181, 253, 0.12);
+      --toilet-border: rgba(196, 181, 253, 0.35);
       --good: #4cb782;
       --warn: #f2c94c;
       --bad: #eb5757;
@@ -69,6 +72,9 @@
       --trash: #c2410c;
       --trash-tint: #fff7ed;
       --trash-border: #fed7aa;
+      --toilet: #7c3aed;
+      --toilet-tint: #f5f3ff;
+      --toilet-border: #ddd6fe;
       --good: #1e7f52;
       --warn: #8f6400;
       --bad: #c43535;
@@ -184,7 +190,7 @@
 
     .seg-control {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
     }
 
@@ -300,6 +306,7 @@
     }
     .dot.water { background: var(--water); }
     .dot.trash { background: var(--trash); }
+    .dot.toilet { background: var(--toilet); }
 
     .map-card { padding: 0; overflow: hidden; position: relative; }
     #map {
@@ -407,6 +414,11 @@
       color: var(--trash);
       background: var(--trash-tint);
       border: 1px solid var(--trash-border);
+    }
+    .type-pill.toilet {
+      color: var(--toilet);
+      background: var(--toilet-tint);
+      border: 1px solid var(--toilet-border);
     }
 
     .empty-state {
@@ -578,9 +590,9 @@
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
         </a>
         <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
-        <h1>飲水機與垃圾桶查詢</h1>
+        <h1>飲水機、垃圾桶與公廁查詢</h1>
       </div>
-      <span class="region-tag">台北・新北</span>
+      <span class="region-tag">北北基桃</span>
     </header>
 
     <main class="layout">
@@ -593,6 +605,7 @@
             <button type="button" class="seg-btn interactive-btn" data-filter="all" aria-pressed="true">全部顯示</button>
             <button type="button" class="seg-btn interactive-btn" data-filter="water" aria-pressed="false">💧 飲水機</button>
             <button type="button" class="seg-btn interactive-btn" data-filter="trash" aria-pressed="false">🗑 垃圾桶</button>
+            <button type="button" class="seg-btn interactive-btn" data-filter="toilet" aria-pressed="false">🚻 公廁</button>
           </div>
 
           <div class="action-row">
@@ -606,13 +619,16 @@
           <div class="city-row" role="group" aria-label="快速切換縣市">
             <button type="button" class="city-chip interactive-btn active" data-city="taipei">台北市</button>
             <button type="button" class="city-chip interactive-btn" data-city="newtaipei">新北市</button>
+            <button type="button" class="city-chip interactive-btn" data-city="keelung">基隆市</button>
+            <button type="button" class="city-chip interactive-btn" data-city="taoyuan">桃園市</button>
           </div>
 
           <div class="status-bar">
-            <span id="statusText">已載入雙北示範點位，可移動地圖搜尋更多</span>
+            <span id="statusText">已載入北北基桃示範點位，可切換縣市查詢公廁</span>
             <span class="count-badges">
               <span class="dot-badge"><i class="dot water"></i><span id="waterCount">0</span></span>
               <span class="dot-badge"><i class="dot trash"></i><span id="trashCount">0</span></span>
+              <span class="dot-badge"><i class="dot toilet"></i><span id="toiletCount">0</span></span>
             </span>
           </div>
         </section>
@@ -628,18 +644,19 @@
       </div>
 
       <div class="map-col">
-        <section class="card map-card" aria-label="雙北地圖檢視">
+        <section class="card map-card" aria-label="北北基桃地圖檢視">
           <div id="map"></div>
           <div class="map-legend">
             <div class="legend-items">
               <span class="dot-badge"><i class="dot water"></i>公用飲水機</span>
               <span class="dot-badge"><i class="dot trash"></i>行人垃圾桶</span>
+              <span class="dot-badge"><i class="dot toilet"></i>公廁</span>
             </div>
             <div class="switches">
               <span>最近各 30 筆</span>
               <label class="switch"><input type="checkbox" role="switch" id="allSwitch" />顯示全部</label>
             </div>
-            <span>資料來源：雙北開放資料、OpenStreetMap 與離線備援</span>
+            <span>資料來源：北北基桃開放資料、OpenStreetMap 與離線備援</span>
           </div>
         </section>
       </div>
@@ -649,11 +666,13 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     (function () {
-      // 雙北範圍限制
-      const REGION_BOUNDS = L.latLngBounds([24.67, 121.28], [25.31, 122.02]);
+      // 北北基桃範圍限制
+      const REGION_BOUNDS = L.latLngBounds([24.65, 120.95], [25.33, 122.05]);
       const CITY_CENTERS = {
         taipei:    { lat: 25.0478, lng: 121.5170, zoom: 14, label: "台北市" },
-        newtaipei: { lat: 25.0143, lng: 121.4637, zoom: 14, label: "新北市" }
+        newtaipei: { lat: 25.0143, lng: 121.4637, zoom: 13, label: "新北市" },
+        keelung:   { lat: 25.1283, lng: 121.7419, zoom: 13, label: "基隆市" },
+        taoyuan:   { lat: 24.9937, lng: 121.3010, zoom: 13, label: "桃園市" }
       };
 
       // 內建雙北常見公用飲水機與行人垃圾桶基準點位（離線與首次開啟即時可用）
@@ -711,11 +730,13 @@
       }
 
       let places = onlyShuangbei(BASE_PLACES.map(p => ({ ...p, source: "base" })));
-      let currentFilter = "all"; // 'all' | 'water' | 'trash'
+      let toilets = [];
+      let currentFilter = "all";
       let userMarker = null;
       let userCircle = null;
       let selectedId = null;
       const DATA_CACHE_KEY = "lifecal-places-cache-v1";
+      const TOILET_CACHE_KEY = "lifecal-toilets-cache-v1";
       const OVERPASS_CACHE_KEY = "lifecal-overpass-cache-v1";
       const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
       const OVERPASS_COOLDOWN_MS = 30 * 1000;
@@ -822,7 +843,7 @@
       function fromDataPlace(place) {
         return {
           ...place,
-          type: place.type === "drinking_water" ? "water" : "trash",
+          type: place.type === "drinking_water" ? "water" : place.type === "waste_basket" ? "trash" : place.type,
           note: place.note || place.address || place.district || "",
           openingHours: place.opening_hours || "",
           city: place.city || "雙北"
@@ -830,7 +851,7 @@
       }
 
       function createPinIcon(type) {
-        const emoji = type === "water" ? "💧" : "🗑";
+        const emoji = type === "water" ? "💧" : type === "toilet" ? "🚻" : "🗑";
         return L.divIcon({
           className: "",
           html: `<div class="custom-pin ${type}">${emoji}</div>`,
@@ -842,7 +863,7 @@
 
       function getFilteredSortedPlaces() {
         const center = map.getCenter();
-        const filtered = places.filter(p => currentFilter === "all" || p.type === currentFilter);
+        const filtered = [...places, ...toilets].filter(p => currentFilter === "all" || p.type === currentFilter);
         return filtered
           .map(p => ({
             ...p,
@@ -852,13 +873,17 @@
       }
 
       function openPlacePopup(p) {
-        const typeLabel = p.type === "water" ? "💧 公用飲水機" : "🗑 行人垃圾桶";
+        const typeLabel = p.type === "water" ? "💧 公用飲水機" : p.type === "toilet" ? "🚻 公廁" : "🗑 行人垃圾桶";
         const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
         const popupHtml = `
           <div>
             <span class="type-pill ${p.type}">${typeLabel}</span>
             <div class="popup-title">${esc(p.name)}</div>
             <div class="popup-sub">${esc(p.city || "雙北")}${p.note ? " · 備註：${esc(p.note)}" : ""} · 距離 ${formatDistance(p.dist)}</div>
+            ${p.address ? `<div class="popup-sub">${esc(p.address)}</div>` : ""}
+            ${p.types?.length ? `<div class="popup-sub">廁所類型：${esc(p.types.join("、"))}</div>` : ""}
+            ${p.place_type ? `<div class="popup-sub">場所類別：${esc(p.place_type)}</div>` : ""}
+            ${p.has_diaper ? `<div class="popup-sub">設有尿布檯</div>` : ""}
             ${p.openingHours ? `<div class="popup-sub">場所開放時間：${esc(p.openingHours)}</div>` : ""}
             <a class="popup-nav" href="${navUrl}" target="_blank" rel="noopener noreferrer">Google 地圖導航 →</a>
           </div>
@@ -873,7 +898,7 @@
               radius: dotRadius,
               color: "#fff",
               weight: 1,
-              fillColor: p.type === "water" ? "#0284c7" : "#ea580c",
+              fillColor: p.type === "water" ? "#0284c7" : p.type === "toilet" ? "#7c3aed" : "#ea580c",
               fillOpacity: 0.95,
               bubblingMouseEvents: false
             })
@@ -888,7 +913,7 @@
 
       // items 已依距離排序，每個類別各取前 n 筆
       function nearestPerType(items, n) {
-        const count = { water: 0, trash: 0 };
+        const count = { water: 0, trash: 0, toilet: 0 };
         return items.filter(p => count[p.type]++ < n);
       }
 
@@ -929,6 +954,7 @@
         refreshView(true);
         document.getElementById("waterCount").textContent = allItems.filter(p => p.type === "water").length;
         document.getElementById("trashCount").textContent = allItems.filter(p => p.type === "trash").length;
+        document.getElementById("toiletCount").textContent = allItems.filter(p => p.type === "toilet").length;
       }
 
       map.on("moveend", () => refreshView(false));
@@ -943,11 +969,11 @@
       function renderList(items) {
         const listEl = document.getElementById("placeList");
         if (!items.length) {
-          listEl.innerHTML = `<div class="empty-state">目前篩選條件下尚無點位，請切換縣市或手動補充搜尋 OSM。</div>`;
+          listEl.innerHTML = `<div class="empty-state">目前篩選條件下尚無點位，請切換縣市或使用「手動更新」。</div>`;
           return;
         }
         listEl.innerHTML = items.map(p => {
-          const typeText = p.type === "water" ? "💧 飲水機" : "🗑 垃圾桶";
+          const typeText = p.type === "water" ? "💧 飲水機" : p.type === "toilet" ? "🚻 公廁" : "🗑 垃圾桶";
           return `
             <button type="button" class="place-item${p.id === selectedId ? " selected" : ""}" data-id="${esc(p.id)}">
               <div class="place-top">
@@ -957,6 +983,9 @@
               <div class="place-meta">
                 <span class="type-pill ${p.type}">${typeText}</span>
                 <span>${esc(p.city || "雙北")}</span>
+                ${p.address ? `<span>· ${esc(p.address)}</span>` : ""}
+                ${p.types?.length ? `<span>· ${esc(p.types.join("、"))}</span>` : ""}
+                ${p.has_diaper ? `<span>· 有尿布檯</span>` : ""}
                 ${p.note ? `<span>· ${esc(p.note)}</span>` : ""}
                 ${p.openingHours ? `<span>· 開放時間：${esc(p.openingHours)}</span>` : ""}
               </div>
@@ -1015,7 +1044,8 @@
             data = await response.json();
           }
           if (!data || !Array.isArray(data.places)) throw new Error("資料格式不正確");
-          places = onlyShuangbei(data.places.map(fromDataPlace));
+          const normalized = data.places.map(fromDataPlace);
+          places = onlyShuangbei(normalized.filter(place => place.type !== "toilet"));
           saveLocalCache(DATA_CACHE_KEY, { savedAt: Date.now(), etag, version: data.meta?.generated_at || "", data });
           const updatedAt = data.meta?.generated_at
             ? new Date(data.meta.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })
@@ -1030,6 +1060,35 @@
           } else {
             statusEl.textContent = "靜態資料無法載入，使用內建離線備援點位";
           }
+        }
+      }
+
+      async function loadToiletsData() {
+        const cached = readLocalCache(TOILET_CACHE_KEY);
+        const normalize = data => data.toilets
+          .filter(place => REGION_BOUNDS.contains([Number(place.lat), Number(place.lng)]))
+          .map((place, index) => ({
+            ...place,
+            id: `toilet-${index}`,
+            type: "toilet",
+            note: "",
+            city: place.city || "北北基桃"
+          }));
+        try {
+          const response = await fetch("./data/toilets.json", { cache: "no-cache" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (!data || !Array.isArray(data.toilets)) throw new Error("公廁資料格式不正確");
+          toilets = normalize(data);
+          saveLocalCache(TOILET_CACHE_KEY, { savedAt: Date.now(), data });
+          renderAll();
+        } catch (error) {
+          if (cached?.data && Array.isArray(cached.data.toilets)) {
+            toilets = normalize(cached.data);
+            renderAll();
+            return;
+          }
+          document.getElementById("statusText").textContent += "；公廁資料尚未載入";
         }
       }
 
@@ -1215,7 +1274,7 @@
 
       // 初始渲染
       renderAll();
-      loadPlacesData();
+      loadPlacesData().then(loadToiletsData);
     })();
   </script>
 </body>
