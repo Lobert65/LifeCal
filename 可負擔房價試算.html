@@ -148,7 +148,7 @@
     [hidden]:not([hidden="until-found" i]) { display: none !important; }
 
     body {
-      padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     }
 
     main { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
@@ -158,8 +158,13 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding-bottom: 16px;
-      margin-bottom: 2px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      max-width: 1060px;
+      background: var(--bg);
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 0 12px;
+      margin: 0 auto 20px;
       border-bottom: 1px solid var(--line);
     }
 
@@ -167,6 +172,8 @@
     header .back { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; flex-shrink: 0; }
     header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
     header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+    .save-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 600 0.82rem var(--font); cursor: pointer; }
+    .save-btn.dirty { border-color: var(--accent-solid); background: var(--accent-solid); color: #fff; }
 
     .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
     section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; min-width: 0; }
@@ -257,7 +264,7 @@
 
     @media (orientation: landscape) and (min-width: 640px) {
       main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-      header, footer { grid-column: 1 / -1; }
+      footer { grid-column: 1 / -1; }
     }
     h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.98rem; font-weight: 700; padding-bottom: 6px; }
     h2 span { font-size: 0.76rem; font-weight: 500; color: var(--muted); }
@@ -272,7 +279,7 @@
     .bar b { font-size: 1rem; white-space: nowrap; }
     #barRatio { color: var(--c); }
     body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-    html { scroll-padding-bottom: 80px; }
+    html { scroll-padding-top: calc(60px + env(safe-area-inset-top, 0px)); scroll-padding-bottom: 80px; }
     :root { --buy: #fb923c; --rent: #60a5fa; }
     :root[data-mode="light"] { --buy: #c2410c; --rent: #1d4ed8; }
     #rentRow { background: transparent; padding: 0 0 10px; margin: 0; }
@@ -282,15 +289,15 @@
   </style>
 </head>
 <body>
+  <header>
+    <div class="title">
+      <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
+      <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
+      <h1>可負擔房價試算</h1>
+    </div>
+    <button type="button" class="save-btn interactive-btn" id="saveBtn" aria-live="polite">存檔</button>
+  </header>
   <main>
-    <header>
-      <div class="title">
-        <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
-        <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
-        <h1>可負擔房價試算</h1>
-      </div>
-    </header>
-
     <div class="col">
       <section aria-label="貸款條件">
         <h2>貸款條件</h2>
@@ -658,7 +665,7 @@
       $('barPay').textContent = $('pay').textContent;
       $('barRatio').textContent = $('ratio').textContent;
       $('barRatioBox').style.setProperty('--c', $('ratioRow').style.getPropertyValue('--c'));
-      save();
+      showSaveStatus();
     }
 
     function update() {
@@ -833,7 +840,7 @@
       if (e.detail === 0) { b.dispatchEvent(new PointerEvent('pointerdown')); b.dispatchEvent(new PointerEvent('pointerup')); }
     }));
 
-    // 記住上次輸入（僅存在本機瀏覽器）
+    // 按下「存檔」才寫入本機瀏覽器
     const KEY = 'house-calc-v3';
     const FIELDS = ['income', 'downNum', 'rateNum', 'target', 'unit', 'park', 'rent'];
     try {
@@ -843,16 +850,32 @@
         Object.keys(state).forEach(k => { if (typeof saved.s[k] === typeof state[k]) state[k] = saved.s[k]; });
       }
     } catch (e) {}
-    function save() {
-      try { localStorage.setItem(KEY, JSON.stringify({ s: state, f: Object.fromEntries(FIELDS.map(id => [id, $(id).value])) })); } catch (e) {}
+    const snapshot = () => JSON.stringify({ s: state, f: Object.fromEntries(FIELDS.map(id => [id, $(id).value])) });
+    let savedSnapshot = null, hasSavedData = false;
+    function showSaveStatus(message) {
+      if (savedSnapshot === null) return;
+      const dirty = snapshot() !== savedSnapshot;
+      $('saveBtn').textContent = message || (dirty ? '存檔' : hasSavedData ? '✓ 已存檔' : '存檔');
+      $('saveBtn').classList.toggle('dirty', dirty);
     }
+    $('saveBtn').onclick = () => {
+      try {
+        const data = snapshot();
+        localStorage.setItem(KEY, data);
+        savedSnapshot = data; hasSavedData = true;
+        showSaveStatus();
+      } catch (e) { showSaveStatus('存檔失敗'); }
+    };
     $('reset').onclick = () => {
-      if (!confirm('要清除目前輸入，恢復預設值嗎？')) return;
+      if (!confirm('要清除目前輸入與存檔，恢復預設值嗎？')) return;
       try { localStorage.removeItem(KEY); } catch (e) {}
       FIELDS.forEach(id => $(id).value = $(id).defaultValue);
       location.reload();
     };
     render();
+    try { hasSavedData = localStorage.getItem(KEY) !== null; } catch (e) {}
+    savedSnapshot = snapshot();
+    showSaveStatus();
   </script>
 </body>
 </html>
