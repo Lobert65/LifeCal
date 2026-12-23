@@ -1,4 +1,4 @@
-const CACHE = "quick-start-v11";
+const CACHE = "quick-start-v12";
 const FILES = ["./", "index.html", "theme.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "財富階梯.html", "可負擔房價試算.html", "飲水機垃圾桶查詢.html", "data/places.json", "data/toilets.json"];
 
 self.addEventListener("install", e => {
@@ -19,7 +19,8 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
 
   const isHtml = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
-  const netReq = isHtml ? fetch(req.url, { cache: "no-cache" }) : fetch(req);
+  // 所有同源檔案都向伺服器確認是否有新版，避免 theme.js 等沿用瀏覽器的舊快取
+  const netReq = fetch(isHtml ? req.url : req, { cache: "no-cache" });
 
   e.respondWith(netReq.then(res => {
     if (res.ok && res.status === 200) {
