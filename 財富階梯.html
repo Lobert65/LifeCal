@@ -153,7 +153,7 @@
     * { margin: 0; padding: 0; }
 
     body {
-      padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     }
 
     .container { max-width: 1060px; margin: 0 auto; }
@@ -163,7 +163,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 0 12px;
       margin-bottom: 20px;
       border-bottom: 1px solid var(--line);
     }
@@ -194,7 +198,7 @@
       :root { --axis-w: 38px; --track-x: 52px; --zones-x: 72px; }
       .layout { grid-template-columns: minmax(220px, 44%) minmax(0, 1fr); gap: 14px; align-items: stretch; }
       .input-card { grid-column: 1 / -1; grid-row: 1; padding: 16px; }
-      .input-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+      .input-grid { gap: 12px; }
       .rule-card { grid-column: 1 / -1; grid-row: 2; padding: 16px; }
       .ladder-card { grid-column: 1; grid-row: 3; padding: 16px 12px; height: 100%; }
       .intro-card { grid-column: 2; grid-row: 3; padding: 16px 14px; height: 100%; }
@@ -216,6 +220,24 @@
     .input-unit-badge { display: flex; align-items: center; padding: 0 10px; background: var(--card); color: var(--muted); font-weight: 500; font-size: 0.82rem; border-left: 1px solid var(--line); white-space: nowrap; }
     .input-row select { border: none; border-left: 1px solid var(--line); background: var(--card); padding: 0 10px; font: 600 0.9rem var(--font); color: var(--accent); cursor: pointer; outline: none; }
     .helper-text { margin-top: 5px; font-size: 0.76rem; color: var(--muted); font-weight: 500; }
+    .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .field-pair .input-unit-badge { padding: 0 8px; }
+    .savings { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .savings-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 0.86rem; font-weight: 500; }
+    .savings-head output { font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
+    .savings-bar { display: flex; height: 8px; margin: 8px 0 10px; border-radius: 999px; overflow: hidden; background: var(--track-rest); }
+    .savings-bar i { display: block; transition: width 0.35s ease; }
+    .seg-expense { background: var(--muted); }
+    .seg-tax { background: var(--score-jump); }
+    .seg-saving { background: var(--accent-mid); }
+    .savings-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .savings-legend span { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--muted); }
+    .savings-legend span i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .savings-legend strong { display: block; font-size: 0.86rem; font-weight: 600; }
+    .savings.negative .savings-head output, .savings.negative #savingAmount { color: var(--bad); }
+    .source-list { list-style: none; margin-top: 10px; }
+    .save-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 600 0.82rem var(--font); cursor: pointer; }
+    .save-btn.dirty { border-color: var(--accent-solid); background: var(--accent-solid); color: #fff; }
 
     .rule-value { font-size: 1.7rem; font-weight: 700; color: var(--accent); line-height: 1.2; margin: 2px 0 6px; letter-spacing: -0.02em; }
     .rule-desc { font-size: 0.83rem; color: var(--muted); margin-bottom: 12px; }
@@ -330,47 +352,73 @@
         <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
         <h1>我的財富階梯</h1>
       </div>
+      <button type="button" class="save-btn interactive-btn" id="saveBtn" aria-live="polite">存檔</button>
     </header>
 
     <main class="layout">
       <section class="card input-card">
         <div class="section-title">財務現況輸入</div>
         <div class="input-grid">
-          <div class="input-group">
-            <label for="monthlyIncome">月收入（含獎金，年收入 ÷ 12）</label>
-            <div class="input-row">
-              <input id="monthlyIncome" type="number" min="0" step="0.5" value="5" placeholder="請輸入月收入" />
-              <span class="input-unit-badge">萬 / 月</span>
+          <div>
+            <div class="field-pair">
+              <div class="input-group">
+                <label for="annualIncome">年所得（扣勞健保）</label>
+                <div class="input-row"><input id="annualIncome" type="number" min="0" step="any" value="60" inputmode="decimal" /><span class="input-unit-badge">萬</span></div>
+              </div>
+              <div class="input-group">
+                <label for="monthlyIncome">月收入（含獎金利息）</label>
+                <div class="input-row"><input id="monthlyIncome" type="number" min="0" step="any" value="5" inputmode="decimal" /><span class="input-unit-badge">萬</span></div>
+              </div>
             </div>
-            <div class="helper-text">
-              <span id="dailyIncomeHelper">日均薪 NT$ 2,667</span>
-            </div>
+            <div class="helper-text" id="dailyIncomeHelper">日均薪 NT$ 1,667 ｜ 時薪 NT$ 208</div>
           </div>
 
-          <div class="input-group">
-            <label for="netWorthInput">個人淨資產（資產 − 負債）</label>
-            <div class="input-row">
-              <input id="netWorthInput" type="number" step="any" value="360" placeholder="請輸入淨資產" />
-              <select id="netWorthUnit" aria-label="淨資產單位">
-                <option value="10000" selected>萬</option>
-                <option value="100000000">億</option>
-                <option value="1000000000000">兆</option>
-              </select>
-            </div>
+          <div class="field-pair">
+              <div class="input-group">
+                <label for="incomeTax">上年度所得稅額</label>
+                <div class="input-row"><input id="incomeTax" type="number" min="0" step="any" value="" placeholder="0" inputmode="decimal" /><span class="input-unit-badge">萬</span></div>
+              </div>
+              <div class="input-group">
+                <label for="monthlyExpense">每月真實消費支出</label>
+                <div class="input-row"><input id="monthlyExpense" type="number" min="0" step="any" value="3.8" inputmode="decimal" /><span class="input-unit-badge">萬</span></div>
+              </div>
           </div>
 
-          <div class="assume">
-            <div class="input-group">
-              <label for="saveRate">儲蓄率</label>
-              <div class="input-row"><input id="saveRate" type="number" min="0" max="100" step="1" value="24" inputmode="decimal" /><span class="input-unit-badge">%</span></div>
-            </div>
-            <div class="input-group">
-              <label for="returnRate">年報酬率</label>
-              <div class="input-row"><input id="returnRate" type="number" min="0" max="12" step="0.5" value="4" inputmode="decimal" /><span class="input-unit-badge">%</span></div>
+          <div class="field-pair">
+              <div class="input-group">
+                <label for="netWorthInput">淨資產</label>
+                <div class="input-row">
+                  <input id="netWorthInput" type="number" step="any" value="360" inputmode="decimal" />
+                  <select id="netWorthUnit" aria-label="淨資產單位">
+                    <option value="10000" selected>萬</option>
+                    <option value="100000000">億</option>
+                    <option value="1000000000000">兆</option>
+                  </select>
+                </div>
+              </div>
+              <div class="input-group">
+                <label for="returnRate">年報酬率</label>
+                <div class="input-row"><input id="returnRate" type="number" min="0" max="12" step="0.5" value="4" inputmode="decimal" /><span class="input-unit-badge">%</span></div>
+              </div>
+          </div>
+
+          <div class="savings" id="savings">
+            <div class="savings-head"><span>儲蓄率</span><output id="saveRate" for="monthlyIncome incomeTax monthlyExpense">24%</output></div>
+            <div class="savings-bar" aria-hidden="true"><i class="seg-expense" id="barExpense"></i><i class="seg-tax" id="barTax"></i><i class="seg-saving" id="barSaving"></i></div>
+            <div class="savings-legend">
+              <div><span><i class="seg-expense"></i>支出 / 月</span><strong id="expenseAmount"></strong></div>
+              <div><span><i class="seg-tax"></i>所得稅 / 月</span><strong id="taxAmount"></strong></div>
+              <div><span><i class="seg-saving"></i><span id="savingLabel">儲蓄 / 月</span></span><strong id="savingAmount"></strong></div>
             </div>
           </div>
         </div>
-        <p class="helper-text">預設值參考：全時受僱年薪中位數 60.2 萬（2025）、成人財富中位數估計約 360 萬（UBS，2025）、家庭儲蓄率 23.96%（2025）。年報酬率為規劃假設。</p>
+        <ul class="source-list helper-text">
+          <li>全時受僱年薪中位數：60.2 萬（2025）</li>
+          <li>成人財富中位數：約 360 萬（UBS，2025）</li>
+          <li>家庭儲蓄率：23.96%（2025）</li>
+          <li>年報酬率：規劃假設</li>
+          <li><strong>不計入未實現損益</strong></li>
+        </ul>
       </section>
 
       <section class="card rule-card">
@@ -498,6 +546,14 @@
         const value = saved[input.id];
         if (Object.prototype.hasOwnProperty.call(saved, input.id) && ["string", "number"].includes(typeof value)) input.value = value;
       });
+      // 舊版存檔只有月收入與儲蓄率：換算出年所得與每月支出
+      const has = key => Object.prototype.hasOwnProperty.call(saved, key);
+      if (has("monthlyIncome") && !has("annualIncome")) syncIncome("monthlyIncome");
+      if (has("saveRate") && !has("monthlyExpense")) {
+        const income = parseFloat(saved.monthlyIncome ?? document.getElementById("monthlyIncome").value) || 0;
+        const rate = Math.min(100, Math.max(0, parseFloat(saved.saveRate) || 0));
+        document.getElementById("monthlyExpense").value = roundInput(income * (1 - rate / 100));
+      }
       WEALTH_DIMS.forEach(dim => {
         const score = saved[`dim-slider-${dim.key}`];
         if (dim.type === "slider" && Number.isFinite(Number(score)) && Number(score) >= 1 && Number(score) <= 10) dim.score = Number(score);
@@ -509,18 +565,39 @@
         });
       });
     }
-    function saveWealthInputs() {
+    const roundInput = n => String(Math.round(n * 10000) / 10000);
+    function syncIncome(sourceId) {
+      const source = document.getElementById(sourceId), fromMonthly = sourceId === "monthlyIncome";
+      const target = document.getElementById(fromMonthly ? "annualIncome" : "monthlyIncome");
+      const value = parseFloat(source.value);
+      target.value = Number.isFinite(value) ? roundInput(fromMonthly ? value * 12 : value / 12) : "";
+    }
+    function collectWealthInputs() {
       const saved = {};
       document.querySelectorAll(".input-card input, .input-card select, .wealth-sliders input").forEach(input => {
         if (input.id) saved[input.id] = input.value;
       });
+      return saved;
+    }
+    let savedSnapshot = "", hasSavedData = false;
+    function showSaveStatus(message) {
+      const dirty = JSON.stringify(collectWealthInputs()) !== savedSnapshot;
+      const button = document.getElementById("saveBtn");
+      button.textContent = message || (dirty ? "存檔" : hasSavedData ? "✓ 已存檔" : "存檔");
+      button.classList.toggle("dirty", dirty);
+    }
+    function saveWealthInputs() {
+      const snapshot = JSON.stringify(collectWealthInputs());
       try {
-        localStorage.setItem(WEALTH_INPUTS_STORAGE_KEY, JSON.stringify(saved));
+        localStorage.setItem(WEALTH_INPUTS_STORAGE_KEY, snapshot);
+        savedSnapshot = snapshot; hasSavedData = true;
+        showSaveStatus();
       } catch (error) {
         console.warn("無法將財富階梯輸入儲存至此裝置。", error);
+        showSaveStatus("存檔失敗");
       }
     }
-    const monthlyIncomeEl = document.getElementById("monthlyIncome"), netWorthInputEl = document.getElementById("netWorthInput"), netWorthUnitEl = document.getElementById("netWorthUnit"), dailyIncomeHelper = document.getElementById("dailyIncomeHelper"), currentLvBadge = document.getElementById("currentLvBadge"), currentLvTitle = document.getElementById("currentLvTitle"), currentLvSubtitle = document.getElementById("currentLvSubtitle"), nextGoalText = document.getElementById("nextGoalText"), nextGoalBar = document.getElementById("nextGoalBar"), dailySafeSpend = document.getElementById("dailySafeSpend"), monthlySafeSpend = document.getElementById("monthlySafeSpend"), incomeCoverage = document.getElementById("incomeCoverage"), axisAmounts = document.getElementById("axisAmounts"), axisTicks = document.getElementById("axisTicks"), tierZones = document.getElementById("tierZones"), axisFill = document.getElementById("axisFill"), userMarker = document.getElementById("userMarker"), lvProgressGrid = document.getElementById("lvProgressGrid"), introBodyTitle = document.getElementById("introBodyTitle"), introBodyBadge = document.getElementById("introBodyBadge"), introList = document.getElementById("introList"), annualGrowthGoal = document.getElementById("annualGrowthGoal"), monthlyGrowthSave = document.getElementById("monthlyGrowthSave"), radarSvg = document.getElementById("radarSvg"), wealthSliders = document.getElementById("wealthSliders"), radarAvgScore = document.getElementById("radarAvgScore"), radarInsight = document.getElementById("radarInsight");
+    const monthlyIncomeEl = document.getElementById("monthlyIncome"), annualIncomeEl = document.getElementById("annualIncome"), incomeTaxEl = document.getElementById("incomeTax"), monthlyExpenseEl = document.getElementById("monthlyExpense"), saveRateEl = document.getElementById("saveRate"), netWorthInputEl = document.getElementById("netWorthInput"), netWorthUnitEl = document.getElementById("netWorthUnit"), dailyIncomeHelper = document.getElementById("dailyIncomeHelper"), currentLvBadge = document.getElementById("currentLvBadge"), currentLvTitle = document.getElementById("currentLvTitle"), currentLvSubtitle = document.getElementById("currentLvSubtitle"), nextGoalText = document.getElementById("nextGoalText"), nextGoalBar = document.getElementById("nextGoalBar"), dailySafeSpend = document.getElementById("dailySafeSpend"), monthlySafeSpend = document.getElementById("monthlySafeSpend"), incomeCoverage = document.getElementById("incomeCoverage"), axisAmounts = document.getElementById("axisAmounts"), axisTicks = document.getElementById("axisTicks"), tierZones = document.getElementById("tierZones"), axisFill = document.getElementById("axisFill"), userMarker = document.getElementById("userMarker"), lvProgressGrid = document.getElementById("lvProgressGrid"), introBodyTitle = document.getElementById("introBodyTitle"), introBodyBadge = document.getElementById("introBodyBadge"), introList = document.getElementById("introList"), annualGrowthGoal = document.getElementById("annualGrowthGoal"), monthlyGrowthSave = document.getElementById("monthlyGrowthSave"), radarSvg = document.getElementById("radarSvg"), wealthSliders = document.getElementById("wealthSliders"), radarAvgScore = document.getElementById("radarAvgScore"), radarInsight = document.getElementById("radarInsight");
     let currentActualLv = 3, viewingLv = 3, latestNetWorthTwd = 5000000;
     function valueToPercent(twd) { if (!isFinite(twd) || twd <= 0) return 2; const logStep = Math.log10(twd / 300000); if (logStep < 0) return Math.max(2, 16.67 + logStep * 7.3); if (logStep > 4) return Math.min(97, 83.33 + (logStep - 4) * 5.2); return 16.67 + logStep * 16.6667; }
     function formatCurrency(val) { if (!isFinite(val)) return "0"; if (Math.abs(val) < 100 && val !== 0) return val.toLocaleString("zh-TW", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); return Math.round(val).toLocaleString("zh-TW"); }
@@ -561,11 +638,30 @@
       monthlyGrowthSave.textContent = latestNetWorthTwd > 0 ? (need > 0 ? `NT$ ${Math.round(need).toLocaleString("zh-TW")} / 月` : "投資報酬已達標") : "NT$ 2,500 / 月";
       TIERS.forEach(t => { const seg = document.getElementById(`lv-seg-${t.lv}`); seg.classList.toggle("reached", t.lv <= currentActualLv); seg.classList.toggle("viewing", t.lv === viewingLv); });
     }
+    function renderSavings({ rate, saving, expense, taxMonthly, incomeTwd, hasExpense }) {
+      const money = n => `NT$ ${Math.round(n).toLocaleString("zh-TW")}`;
+      saveRateEl.textContent = rate === null ? "—" : `${rate.toLocaleString("zh-TW", { maximumFractionDigits: 1 })}%`;
+      document.getElementById("savings").classList.toggle("negative", rate !== null && saving < 0);
+      document.getElementById("expenseAmount").textContent = hasExpense ? money(expense) : "—";
+      document.getElementById("taxAmount").textContent = money(taxMonthly);
+      document.getElementById("savingLabel").textContent = saving < 0 ? "超支 / 月" : "儲蓄 / 月";
+      document.getElementById("savingAmount").textContent = rate === null ? "—" : money(Math.abs(saving));
+      const total = Math.max(incomeTwd, expense + taxMonthly);
+      [["barExpense", expense], ["barTax", taxMonthly], ["barSaving", rate === null ? 0 : Math.max(0, saving)]].forEach(([id, value]) => {
+        document.getElementById(id).style.width = total > 0 ? `${value / total * 100}%` : "0";
+      });
+    }
     function update() {
-      const incomeWan = Math.max(0, parseFloat(monthlyIncomeEl.value) || 0), incomeTwd = incomeWan * 10000, dailyIncome = incomeTwd / 30;
+      const annualTwd = Math.max(0, parseFloat(annualIncomeEl.value) || 0) * 10000, incomeTwd = annualTwd / 12, dailyIncome = incomeTwd / 30, hourlyIncome = dailyIncome / 8;
+      const expenseWan = parseFloat(monthlyExpenseEl.value), hasExpense = Number.isFinite(expenseWan);
+      const taxMonthly = Math.max(0, parseFloat(incomeTaxEl.value) || 0) * 10000 / 12;
+      const expense = hasExpense ? Math.max(0, expenseWan) * 10000 : 0;
+      const saving = hasExpense ? incomeTwd - expense - taxMonthly : 0;
+      const rate = hasExpense && incomeTwd > 0 ? saving / incomeTwd * 100 : null;
+      renderSavings({ rate, saving, expense, taxMonthly, incomeTwd, hasExpense });
       const rawNetWorth = parseFloat(netWorthInputEl.value), netWorthTwd = isNaN(rawNetWorth) ? 0 : rawNetWorth * parseFloat(netWorthUnitEl.value);
       latestNetWorthTwd = netWorthTwd;
-      dailyIncomeHelper.textContent = `日均薪 NT$ ${formatCurrency(dailyIncome)}`;
+      dailyIncomeHelper.textContent = `日均薪 NT$ ${Math.round(dailyIncome).toLocaleString("zh-TW")} ｜ 時薪 NT$ ${Math.round(hourlyIncome).toLocaleString("zh-TW")}`;
       const safeBase = Math.max(0, netWorthTwd), daily001 = safeBase * 0.0001, monthly001 = daily001 * 30;
       dailySafeSpend.textContent = `NT$ ${formatCurrency(daily001)} / 天`; monthlySafeSpend.textContent = `NT$ ${formatCurrency(monthly001)}`;
       incomeCoverage.textContent = incomeTwd > 0 ? `${((monthly001 / incomeTwd) * 100) >= 100 ? Math.round((monthly001 / incomeTwd) * 100).toLocaleString("zh-TW") : ((monthly001 / incomeTwd) * 100).toFixed(1)}%` : (monthly001 > 0 ? "∞ (純被動)" : "0%");
@@ -576,10 +672,10 @@
       else {
         const diff = Math.max(0, currentTier.nextThreshold - netWorthTwd), span = currentTier.nextThreshold - currentTier.minThreshold, progress = span > 0 ? Math.max(0, Math.min(100, ((netWorthTwd - currentTier.minThreshold) / span) * 100)) : 0;
         let etaText = ""; if (diff > 0) {
-          const rate = readPct("saveRate", 100), ret = readPct("returnRate", 12), saving = incomeTwd * rate / 100;
+          const ret = readPct("returnRate", 12);
           const months = monthsToTarget(netWorthTwd, currentTier.nextThreshold, saving, ret);
           const span2 = months > 1200 ? "需超過 100 年" : months > 11 ? `約需 ${(months / 12).toFixed(1)} 年` : `約需 ${Math.ceil(months)} 個月`;
-          etaText = !isFinite(months) ? "（目前沒有儲蓄，無法估算達標時間）" : `（每月存 NT$ ${Math.round(saving).toLocaleString("zh-TW")}、年報酬 ${ret}%，${span2}）`;
+          etaText = !hasExpense ? "（填入每月支出後可估算達標時間）" : !isFinite(months) ? "（以目前收支與報酬率，無法達標）" : `（每月${saving < 0 ? "超支" : "存"} NT$ ${Math.round(Math.abs(saving)).toLocaleString("zh-TW")}、年報酬 ${ret}%，${span2}）`;
         }
         nextGoalText.textContent = `距離 Lv${currentTier.lv + 1} (${currentTier.nextLabel}) 還差 ${formatShortTwd(diff)}${etaText}`; nextGoalBar.style.width = `${progress.toFixed(1)}%`;
       }
@@ -601,7 +697,7 @@
           slider.addEventListener("input", e => { dim.score = parseFloat(e.target.value); renderRadar(); });
           card.querySelector("#syncFinancialBtn").addEventListener("click", () => {
             let estimated = 1; if (latestNetWorthTwd > 0) estimated = Math.max(1, Math.min(10, Math.round((1 + Math.log10(latestNetWorthTwd / 30000) * 1.5) * 2) / 2));
-            dim.score = estimated; slider.value = estimated; renderRadar(); saveWealthInputs();
+            dim.score = estimated; slider.value = estimated; renderRadar(); showSaveStatus();
           });
         } else {
           const paramsHtml = dim.params.map(p => `<div class="param-slider-item"><div class="param-slider-head"><label for="${p.id}">${p.label}</label><span class="param-raw-val" id="${p.id}-val">${p.value} ${p.unit}</span></div><input class="dim-slider" id="${p.id}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" /></div>`).join("");
@@ -654,7 +750,7 @@
       if (dim.key === "financial") {
         dim.score = Math.round(Math.max(1, Math.min(10, (dist / RADAR_R) * 10)) * 2) / 2;
         const sl = document.getElementById("dim-slider-financial"); if (sl) sl.value = dim.score;
-        renderRadar(); saveWealthInputs();
+        renderRadar(); showSaveStatus();
       }
       setHighlight(dim.key);
     });
@@ -666,18 +762,18 @@
     });
     restoreWealthInputs();
     initScale(); update(); initWealthInputs(); renderRadar();
-    document.addEventListener("input", e => {
-      if (e.target.matches(".input-card input, .input-card select, .wealth-sliders input")) saveWealthInputs();
-    });
-    document.addEventListener("change", e => {
-      if (e.target.matches(".input-card input, .input-card select, .wealth-sliders input")) saveWealthInputs();
-    });
-    monthlyIncomeEl.addEventListener("input", update); netWorthInputEl.addEventListener("input", update); netWorthUnitEl.addEventListener("change", update);
-    [["saveRate", 100], ["returnRate", 12]].forEach(([id, max]) => {
-      const el = document.getElementById(id);
-      el.addEventListener("input", update);
-      el.addEventListener("change", () => { el.value = readPct(id, max); update(); });
-    });
+    hasSavedData = Object.keys(readSavedWealthInputs()).length > 0;
+    savedSnapshot = JSON.stringify(collectWealthInputs());
+    showSaveStatus();
+    document.getElementById("saveBtn").addEventListener("click", saveWealthInputs);
+    [monthlyIncomeEl, annualIncomeEl].forEach(el => el.addEventListener("input", () => { syncIncome(el.id); update(); }));
+    [incomeTaxEl, monthlyExpenseEl, netWorthInputEl].forEach(el => el.addEventListener("input", update));
+    netWorthUnitEl.addEventListener("change", update);
+    const returnRateEl = document.getElementById("returnRate");
+    returnRateEl.addEventListener("input", update);
+    returnRateEl.addEventListener("change", () => { returnRateEl.value = readPct("returnRate", 12); update(); showSaveStatus(); });
+    // 放在各欄位的監聽器之後，確保換算完才比對是否有變更
+    ["input", "change"].forEach(type => document.addEventListener(type, () => showSaveStatus()));
   </script>
 </body>
 </html>
