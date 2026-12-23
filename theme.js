@@ -31,10 +31,11 @@
     } catch (e) {}
   }
 
+  const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
   function resolveMode(setting) {
     if (setting === 'light' || setting === 'dark') return setting;
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    return prefersDark ? 'dark' : 'light';
+    return darkQuery && darkQuery.matches ? 'dark' : 'light';
   }
 
   function applyMode(setting) {
@@ -81,16 +82,24 @@
     applyMode();
   });
 
+  // 主畫面 App 在背景時切換系統主題，回到前景時重新套用
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) applyMode();
+  });
+
   window.addEventListener('storage', function (e) {
     if (!e || e.key === STORAGE_KEY || e.key === null) {
       applyMode();
     }
   });
 
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+  if (darkQuery) {
+    const onSystemChange = function () {
       if (readSavedSetting() === 'system') applyMode('system');
-    });
+    };
+    // 舊版 Safari 只支援 addListener
+    if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemChange);
+    else darkQuery.addListener(onSystemChange);
   }
 
   window.LifeCalTheme = {
