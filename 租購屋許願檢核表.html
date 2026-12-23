@@ -1,48 +1,15 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head>
-  <script src="theme.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>租/購屋許願檢核表</title>
-  <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#0b6e8f" />
-  <link rel="icon" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-title" content="人生計算器" />
+  <meta name="theme-color" content="#0f766e" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #08090a;
-      --card: #101113;
-      --raise: #18191d;
-      --hover: #1f2228;
-      --fg: #eef0f2;
-      --fg-body: #cbd5e1;
-      --muted: #8a8f98;
-      --line: #222429;
-      --line-strong: #32363f;
-      --accent: #2dd4bf;
-      --accent-solid: #0f766e;
-      --accent-mid: #0d9488;
-      --accent-tint: rgba(20, 184, 166, 0.1);
-      --accent-tint-border: rgba(20, 184, 166, 0.35);
-      --accent-glow: rgba(20, 184, 166, 0.28);
-      --score-jump: #f59e0b;
-      --track-rest: #2a2d34;
-      --good: #4cb782;
-      --warn: #f2c94c;
-      --bad: #eb5757;
-      --bad-glow: rgba(235, 87, 87, 0.25);
-      --radius: 16px;
-      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
-      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-
-    :root[data-mode="light"] {
       color-scheme: light;
       --bg: #f4f6f9;
       --card: #ffffff;
@@ -54,248 +21,220 @@
       --line: #e2e8f0;
       --line-strong: #cbd5e1;
       --accent: #0f766e;
-      --accent-solid: #0f766e;
       --accent-mid: #14b8a6;
       --accent-tint: #f0fdfa;
       --accent-tint-border: #99f6e4;
-      --accent-glow: rgba(15, 118, 110, 0.22);
-      --score-jump: #d97706;
-      --track-rest: #cbd5e1;
-      --good: #1e7f52;
-      --warn: #8f6400;
-      --bad: #c43535;
-      --bad-glow: rgba(220, 38, 38, 0.2);
-      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+      --accent-glow: rgba(15, 118, 110, 0.18);
+      --good: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+      --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+    [hidden] { display: none !important; }
 
     html {
       -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
-      font-synthesis: none;
-      scroll-padding-top: env(safe-area-inset-top, 0px);
     }
 
     body {
       background: var(--bg);
       color: var(--fg);
       font: 14px/1.55 var(--font);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
       min-height: 100vh;
-      padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      padding: 0 0 calc(32px + env(safe-area-inset-bottom));
     }
 
+    /* ===== Header ===== */
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 20;
-      max-width: 1080px;
-      background: var(--bg);
-      padding: calc(8px + env(safe-area-inset-top, 0px)) 0 12px;
-      margin: 0 auto 20px;
+      z-index: 30;
+      background: var(--card);
       border-bottom: 1px solid var(--line);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
     }
-
-    .title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    header .back {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      text-decoration: none;
-      flex-shrink: 0;
-      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
-    }
-    header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--line-strong); }
-    header h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); }
-
-    .save-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      height: 32px;
-      padding: 0 14px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      font: 600 0.82rem var(--font);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .save-btn.dirty {
-      border-color: var(--accent-solid);
-      background: var(--accent-solid);
-      color: #fff;
-    }
-
-    main {
-      max-width: 1080px;
+    .header-inner {
+      max-width: 960px;
       margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .title h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mode-switch {
+      display: flex;
+      background: var(--raise);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .mode-switch button {
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: 600 0.85rem var(--font);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    /* ===== Layout ===== */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-      align-items: start;
+      gap: 16px;
     }
-
-    @media (min-width: 880px) {
-      main { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
-      .preview { position: sticky; top: 72px; }
-    }
-
-    .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 
     section {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 18px;
-      min-width: 0;
+      padding: 16px 18px;
     }
-
     h2 {
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 700;
       margin-bottom: 14px;
-      color: var(--fg);
       display: flex;
       align-items: center;
       gap: 8px;
+      color: var(--fg);
     }
     h2::before {
       content: "";
-      display: inline-block;
       width: 4px;
       height: 14px;
       border-radius: 2px;
       background: var(--accent);
+      flex-shrink: 0;
     }
 
+    /* ===== Form fields ===== */
     .fields {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 10px;
-      align-items: end;
-    }
-    .fields-4 {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      grid-column: 1 / -1;
+      gap: 12px 12px;
     }
     .full { grid-column: 1 / -1; }
-
-    .f { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .f {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
     .f > span, .group-label {
-      display: block;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
     }
 
-    /* 極簡內嵌單位輸入框 */
     .input-group {
       position: relative;
       display: flex;
       align-items: center;
-      width: 100%;
     }
     .input-group input {
       width: 100%;
-      min-width: 0;
-      height: 40px;
-      padding: 0 38px 0 12px;
+      height: 42px;
+      padding: 0 42px 0 12px;
       font: 600 0.95rem var(--font);
-      color: var(--fg);
-      background: var(--raise);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
-    }
-    .input-group.suffix-wide input {
-      padding-right: 52px;
-    }
-    .input-group .suffix {
-      position: absolute;
-      right: 11px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--muted);
-      pointer-events: none;
-      user-select: none;
-    }
-
-    input[type="text"], .plain-input {
-      width: 100%;
-      min-width: 0;
-      height: 40px;
-      padding: 0 12px;
-      font: 500 0.92rem var(--font);
       color: var(--fg);
       background: var(--raise);
       border: 1px solid var(--line);
       border-radius: 10px;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input:focus {
-      outline: none;
-      border-color: var(--accent-solid);
-      box-shadow: 0 0 0 3px var(--accent-glow);
+    .input-group.suffix-wide input { padding-right: 56px; }
+    .input-group .suffix {
+      position: absolute;
+      right: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
     }
-    input::placeholder { color: var(--muted); opacity: 0.65; }
-
-    /* 隱藏 number input 上下微調箭頭，畫面更乾淨 */
-    input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] { -moz-appearance: textfield; }
-
-    /* 一般按鈕 */
-    button {
-      font: 600 0.86rem var(--font);
-      height: 40px;
-      padding: 0 14px;
+    input[type="text"] {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      font: 500 0.92rem var(--font);
       color: var(--fg);
       background: var(--raise);
       border: 1px solid var(--line);
       border-radius: 10px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition: all 0.14s ease;
     }
-    @media (hover: hover) {
-      button:hover { background: var(--hover); border-color: var(--line-strong); }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
-    button:active { transform: scale(0.98); }
+    input::placeholder { color: var(--muted); opacity: 0.6; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
 
-    button.primary {
-      background: var(--accent-solid);
-      border-color: var(--accent-solid);
+    /* Segmented control */
+    .seg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--raise);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .seg button {
+      flex: 1 1 0;
+      min-width: fit-content;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
       color: #fff;
     }
-    @media (hover: hover) {
-      button.primary:hover { background: var(--accent-mid); border-color: var(--accent-mid); }
-    }
 
-    /* 租/購屋切換器 */
+    /* Type switch (租/購) */
     .type-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -306,101 +245,187 @@
       border-radius: 12px;
     }
     .type-switch button {
-      height: 36px;
+      height: 38px;
       border: none;
       background: transparent;
       color: var(--muted);
-      border-radius: 8px;
-      font-weight: 600;
+      border-radius: 9px;
+      font: 600 0.9rem var(--font);
+      cursor: pointer;
     }
     .type-switch button[aria-pressed="true"] {
-      background: var(--accent-solid);
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    }
-
-    /* 單選按鈕組 (Segmented Control / Pills) */
-    .seg {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      padding: 4px;
-      background: var(--raise);
-      border: 1px solid var(--line);
-      border-radius: 11px;
-    }
-    .seg button {
-      flex: 1 1 0;
-      min-width: fit-content;
-      height: 32px;
-      padding: 0 10px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--muted);
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 7px;
-      white-space: nowrap;
-    }
-    @media (hover: hover) {
-      .seg button:not([aria-pressed="true"]):hover {
-        color: var(--fg);
-        background: var(--hover);
-      }
-    }
-    .seg button[aria-pressed="true"] {
-      background: var(--accent-solid);
-      border-color: var(--accent-solid);
+      background: var(--accent);
       color: #fff;
     }
 
-    .import-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: var(--accent-tint);
-      border-color: var(--accent-tint-border);
-      color: var(--accent);
-      font-size: 0.84rem;
-    }
-    @media (hover: hover) {
-      .import-btn:hover { background: var(--accent-tint); filter: brightness(1.08); border-color: var(--accent); }
-    }
-
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .calc {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       color: var(--accent);
       font-weight: 600;
       background: var(--accent-tint);
       border: 1px solid var(--accent-tint-border);
       border-radius: 10px;
-      padding: 8px 12px;
-      min-height: 34px;
-      display: flex;
-      align-items: center;
+      padding: 10px 14px;
+      line-height: 1.5;
     }
     .calc:empty { display: none; }
-    .note { font-size: 0.74rem; color: var(--muted); line-height: 1.45; }
-    .note:empty { display: none; }
+    .note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
 
+    button {
+      font: 600 0.88rem var(--font);
+      height: 42px;
+      padding: 0 16px;
+      color: var(--fg);
+      background: var(--raise);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-mid); }
+    button:active { transform: scale(0.98); }
+
+    .import-btn {
+      background: var(--accent-tint);
+      border-color: var(--accent-tint-border);
+      color: var(--accent);
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .actions-row button { flex: 1; min-width: 120px; }
+
+    /* ===== Canvas preview ===== */
     #card {
-      display: block;
       width: 100%;
       height: auto;
       border-radius: 12px;
       border: 1px solid var(--line);
+      display: block;
       margin-bottom: 12px;
+      background: #f4f1ea;
     }
+
+    /* ===== 看屋版 ===== */
+    .house-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: var(--raise);
+    }
+    .house-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .house-card-header input {
+      flex: 1;
+      height: 36px;
+      padding: 0 10px;
+      font: 600 0.9rem var(--font);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+    }
+    .house-score {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .score-good { background: #dcfce7; color: var(--good); }
+    .score-mid { background: #fef3c7; color: var(--warn); }
+    .score-bad { background: #fee2e2; color: var(--bad); }
+
+    .check-list {
+      display: grid;
+      gap: 6px;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--card);
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .check-item:hover { background: var(--hover); }
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .check-item .label {
+      flex: 1;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .check-item .label strong {
+      color: var(--muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .check-item.checked {
+      border-color: var(--accent-tint-border);
+      background: var(--accent-tint);
+    }
+    .house-memo {
+      margin-top: 8px;
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 10px;
+      font: 500 0.85rem var(--font);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      resize: vertical;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+    }
+    .empty-state p { margin-bottom: 12px; }
+
+    body[data-mode="view"] #wishPanel,
+    body[data-mode="wish"] #viewPanel { display: none; }
 
     body[data-type="rent"] .buy-only,
     body[data-type="buy"] .rent-only { display: none !important; }
 
-    @media (max-width: 480px) {
+    @media (max-width: 560px) {
       .fields { grid-template-columns: 1fr; }
-      .fields .keep-2 { grid-template-columns: 1fr 1fr; }
-      .fields-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fields-4 { grid-template-columns: repeat(2, 1fr) !important; }
+      .mode-switch button { padding: 0 10px; font-size: 0.8rem; }
+    }
+    .fields-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      grid-column: 1 / -1;
     }
     .floor-row {
       display: grid;
@@ -409,23 +434,31 @@
       gap: 6px;
       grid-column: 1 / -1;
     }
-    .floor-sep { color: var(--muted); font-weight: 700; font-size: 1rem; padding-top: 20px; }
+    .floor-sep {
+      color: var(--muted);
+      font-weight: 700;
+      padding-top: 18px;
+    }
   </style>
 </head>
-<body data-type="buy">
-  <header>
+<body data-mode="wish" data-type="buy">
+
+<header>
+  <div class="header-inner">
     <div class="title">
-      <a href="index.html" class="back" aria-label="返回首頁">
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
-      </a>
-      <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" onerror="this.style.display='none'" />
       <h1>租/購屋許願檢核表</h1>
     </div>
-    <button type="button" class="save-btn" id="saveBtn" aria-live="polite">存檔</button>
-  </header>
+    <div class="mode-switch" role="group" aria-label="模式切換">
+      <button type="button" data-mode="wish" aria-pressed="true">許願版</button>
+      <button type="button" data-mode="view" aria-pressed="false">看屋版</button>
+    </div>
+  </div>
+</header>
 
-  <main>
-    <form class="col" id="form" autocomplete="off">
+<main>
+  <!-- ========== 許願版 ========== -->
+  <div id="wishPanel">
+    <form id="form" autocomplete="off">
       <!-- 1. 預算與坪數 -->
       <section>
         <h2>預算與坪數</h2>
@@ -445,7 +478,6 @@
               <span class="suffix">萬</span>
             </div>
           </label>
-
           <label class="f buy-only">
             <span>裝潢費比例</span>
             <div class="input-group">
@@ -453,7 +485,6 @@
               <span class="suffix">%</span>
             </div>
           </label>
-
           <label class="f buy-only">
             <span>每坪單價</span>
             <div class="input-group">
@@ -461,7 +492,6 @@
               <span class="suffix">萬</span>
             </div>
           </label>
-
           <label class="f buy-only">
             <span>車位價（選填）</span>
             <div class="input-group">
@@ -477,7 +507,6 @@
               <span class="suffix">元</span>
             </div>
           </label>
-
           <label class="f rent-only">
             <span>每坪月租</span>
             <div class="input-group">
@@ -493,7 +522,6 @@
               <span class="suffix">%</span>
             </div>
           </label>
-
           <p class="calc full" id="calc" aria-live="polite"></p>
         </div>
       </section>
@@ -509,16 +537,14 @@
               <span class="suffix">年</span>
             </div>
           </label>
-
           <div class="f">
             <span class="group-label">電梯</span>
-            <div class="seg" role="group" aria-label="電梯" data-seg="lift">
+            <div class="seg" role="group" data-seg="lift">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要有">要有</button>
               <button type="button" data-val="不要">不要</button>
             </div>
           </div>
-
           <div class="fields-4">
             <label class="f">
               <span>房</span>
@@ -549,7 +575,6 @@
               </div>
             </label>
           </div>
-
           <div class="floor-row">
             <label class="f">
               <span>物件樓層</span>
@@ -558,7 +583,7 @@
                 <span class="suffix">F</span>
               </div>
             </label>
-            <span class="floor-sep" aria-hidden="true">/</span>
+            <span class="floor-sep">/</span>
             <label class="f">
               <span>總樓層</span>
               <div class="input-group">
@@ -589,34 +614,31 @@
 
           <div class="f full">
             <span class="group-label">環境偏好</span>
-            <div class="seg" role="group" aria-label="環境偏好" data-seg="street">
+            <div class="seg" role="group" data-seg="street">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="交通便利">交通便利</button>
               <button type="button" data-val="靜巷">靜巷</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">附近學校</span>
-            <div class="seg" role="group" aria-label="附近學校" data-seg="school">
+            <div class="seg" role="group" data-seg="school">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="需要">需要</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">附近公園</span>
-            <div class="seg" role="group" aria-label="附近公園" data-seg="park_">
+            <div class="seg" role="group" data-seg="park_">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="需要">需要</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <label class="f full">
             <span>不能接受的嫌惡設施</span>
-            <input id="nimby" type="text" maxlength="24" placeholder="例：加油站、宮廟、高壓電塔" />
+            <input id="nimby" type="text" maxlength="40" placeholder="例：加油站、宮廟、高壓電塔" />
           </label>
         </div>
       </section>
@@ -627,13 +649,12 @@
         <div class="fields">
           <div class="f">
             <span class="group-label">管理員</span>
-            <div class="seg" role="group" aria-label="管理員" data-seg="guard">
+            <div class="seg" role="group" data-seg="guard">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="需要">需要</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <label class="f">
             <span>管理費上限</span>
             <div class="input-group suffix-wide">
@@ -641,38 +662,34 @@
               <span class="suffix">元/月</span>
             </div>
           </label>
-
           <div class="f">
             <span class="group-label">代收包裹</span>
-            <div class="seg" role="group" aria-label="代收包裹" data-seg="parcel">
+            <div class="seg" role="group" data-seg="parcel">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="需要">需要</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">社區垃圾處理</span>
-            <div class="seg" role="group" aria-label="社區垃圾處理" data-seg="trash">
+            <div class="seg" role="group" data-seg="trash">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="需要">需要</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <div class="f full">
             <span class="group-label">瓦斯</span>
-            <div class="seg" role="group" aria-label="瓦斯" data-seg="gas">
+            <div class="seg" role="group" data-seg="gas">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="天然氣">天然氣</button>
               <button type="button" data-val="桶裝">桶裝</button>
               <button type="button" data-val="不用瓦斯">不用瓦斯</button>
             </div>
           </div>
-
           <div class="f full">
             <span class="group-label">熱水器</span>
-            <div class="seg" role="group" aria-label="熱水器" data-seg="heater">
+            <div class="seg" role="group" data-seg="heater">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="瓦斯">瓦斯</button>
               <button type="button" data-val="電熱">電熱</button>
@@ -687,450 +704,544 @@
         <div class="fields">
           <div class="f">
             <span class="group-label">採光</span>
-            <div class="seg" role="group" aria-label="採光" data-seg="light">
+            <div class="seg" role="group" data-seg="light">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要好">要好</button>
               <button type="button" data-val="普通即可">普通即可</button>
             </div>
           </div>
-
           <label class="f">
             <span>窗景</span>
             <input id="view" type="text" maxlength="24" placeholder="例：公園景、不面壁" />
           </label>
-
           <label class="f full">
             <span>西曬區域（在哪裡）</span>
             <input id="west" type="text" maxlength="24" placeholder="例：主臥、客廳；或不可西曬" />
           </label>
-
           <div class="f">
             <span class="group-label">通風</span>
-            <div class="seg" role="group" aria-label="通風" data-seg="air">
+            <div class="seg" role="group" data-seg="air">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要好">要好</button>
               <button type="button" data-val="普通即可">普通即可</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">隔音</span>
-            <div class="seg" role="group" aria-label="隔音" data-seg="sound">
+            <div class="seg" role="group" data-seg="sound">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要好">要好</button>
               <button type="button" data-val="普通即可">普通即可</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">水壓</span>
-            <div class="seg" role="group" aria-label="水壓" data-seg="water">
+            <div class="seg" role="group" data-seg="water">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要好">要好</button>
               <button type="button" data-val="普通即可">普通即可</button>
             </div>
           </div>
-
           <div class="f">
             <span class="group-label">大樓抽水馬達</span>
-            <div class="seg" role="group" aria-label="大樓抽水馬達" data-seg="pump">
+            <div class="seg" role="group" data-seg="pump">
               <button type="button" data-val="">不拘</button>
               <button type="button" data-val="要有">要有</button>
               <button type="button" data-val="不需要">不需要</button>
             </div>
           </div>
-
           <label class="f full">
             <span>其他願望</span>
-            <input id="memo" type="text" maxlength="24" placeholder="選填" />
+            <input id="memo" type="text" maxlength="40" placeholder="選填" />
           </label>
         </div>
       </section>
     </form>
 
-    <!-- 右側預覽圖卡 -->
-    <div class="col preview">
-      <section>
-        <h2>許願圖卡</h2>
-        <canvas id="card" width="1080" height="1900" role="img" aria-label="許願檢核圖卡預覽"></canvas>
-        <div class="two">
-          <button type="button" class="primary" id="download">下載圖卡</button>
-          <button type="button" id="share" hidden>分享圖卡</button>
-        </div>
-        <p class="note" style="margin-top: 8px;">圖中格局與大樓為示意圖，非實際物件。□ 供看屋時逐項打勾。</p>
-      </section>
-    </div>
-  </main>
+    <!-- 圖卡預覽 -->
+    <section>
+      <h2>許願圖卡預覽</h2>
+      <canvas id="card" width="1080" height="1480" role="img" aria-label="許願檢核圖卡預覽"></canvas>
+      <div class="actions-row">
+        <button type="button" class="primary" id="download">下載圖卡</button>
+        <button type="button" id="saveBtn">存檔條件</button>
+        <button type="button" id="share" hidden>分享圖卡</button>
+      </div>
+      <p class="note" style="margin-top:10px;">圖卡已移除格局示意圖，專注條件清單。存檔後可切換至「看屋版」使用。</p>
+    </section>
+  </div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    const KEY = 'home-wish-v1', HOUSE_KEY = 'house-calc-v3', WALK = 80; // 步行每分鐘公尺數
-    const inputs = [...$('form').querySelectorAll('input')];
-    const segGroups = [...document.querySelectorAll('.seg[data-seg]')];
-    const segState = Object.fromEntries(segGroups.map(el => [el.dataset.seg, '']));
+  <!-- ========== 看屋版 ========== -->
+  <div id="viewPanel">
+    <section>
+      <h2>看屋檢核清單</h2>
+      <p class="note" style="margin-bottom:14px;">根據你在「許願版」存下的條件自動產生。可新增多個物件、勾選符合項目、寫下備註。</p>
+      <div class="actions-row" style="margin-bottom:16px;">
+        <button type="button" class="primary" id="addHouse">＋ 新增看屋物件</button>
+        <button type="button" id="clearHouses">清除全部物件</button>
+      </div>
+      <div id="houseList"></div>
+      <div class="empty-state" id="emptyHouses" hidden>
+        <p>還沒有看屋物件</p>
+        <button type="button" class="primary" id="addHouseEmpty">＋ 新增第一個物件</button>
+      </div>
+    </section>
+  </div>
+</main>
 
-    const num = id => Math.max(0, parseFloat($(id).value) || 0);
-    const val = id => {
-      if (id in segState) return segState[id];
-      const el = $(id);
-      return el ? el.value.trim() : '';
-    };
-    const fmt = (v, d = 1) => v.toLocaleString('zh-TW', { maximumFractionDigits: d });
-    const FONT = '"Plus Jakarta Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-    const isRent = () => document.body.dataset.type === 'rent';
+<script>
+  const $ = id => document.getElementById(id);
+  const KEY = 'home-wish-v2';
+  const HOUSE_KEY = 'house-calc-v3';
+  const HOUSES_KEY = 'home-wish-houses-v1';
+  const WALK = 80;
 
-    // 同步單選按鈕組的 aria-pressed 狀態
-    function syncSegUI() {
-      segGroups.forEach(group => {
-        const key = group.dataset.seg;
-        const current = segState[key] || '';
-        group.querySelectorAll('button').forEach(btn => {
-          btn.setAttribute('aria-pressed', String(btn.dataset.val === current));
-        });
-      });
-    }
+  const inputs = [...$('form').querySelectorAll('input')];
+  const segGroups = [...document.querySelectorAll('.seg[data-seg]')];
+  const segState = Object.fromEntries(segGroups.map(el => [el.dataset.seg, '']));
 
-    // 綁定所有單選按鈕點擊事件
+  const num = id => Math.max(0, parseFloat($(id)?.value) || 0);
+  const val = id => {
+    if (id in segState) return segState[id];
+    const el = $(id);
+    return el ? el.value.trim() : '';
+  };
+  const fmt = (v, d = 1) => v.toLocaleString('zh-TW', { maximumFractionDigits: d });
+  const FONT = '"Plus Jakarta Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const isRent = () => document.body.dataset.type === 'rent';
+
+  // ===== Segmented UI =====
+  function syncSegUI() {
     segGroups.forEach(group => {
       const key = group.dataset.seg;
-      group.addEventListener('click', e => {
-        const btn = e.target.closest('button[data-val]');
-        if (!btn) return;
-        segState[key] = btn.dataset.val;
-        syncSegUI();
-        render();
+      const current = segState[key] || '';
+      group.querySelectorAll('button').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.val === current));
       });
     });
-
-    // 預算與坪數計算（裝潢費改用 % 計算）
-    function figures() {
-      const rent = isRent();
-      const total = rent ? num('rent') : num('total');
-      const renoShare = rent ? 0 : Math.min(100, num('reno'));
-      const reno = total * renoShare / 100;
-      const unit = rent ? num('rentUnit') : num('unit');
-      const house = total - reno - (rent ? 0 : num('park'));
-      const ping = unit > 0 && house > 0 ? house / unit : null;
-      const pub = Math.min(90, num('pub'));
-      return {
-        rent,
-        total,
-        renoShare,
-        reno,
-        unit,
-        ping,
-        inner: ping && pub ? ping * (100 - pub) / 100 : null
-      };
-    }
-
-    const walkMin = () => num('mrt') > 0 ? Math.ceil(num('mrt') / WALK) : null;
-
-    /* ---------- Canvas 繪圖 ---------- */
-    const cv = $('card'), g = cv.getContext('2d');
-    const C = {
-      bg: '#f4f1ea', card: '#ffffff', ink: '#14252b', muted: '#66757a',
-      line: '#e3ded3', teal: '#0f766e', tint: '#e3f3f0', amber: '#d97706',
-      sky: '#dcecf6', green: '#4f9d69', red: '#c43535'
-    };
-
-    function box(x, y, w, h, fill, r = 0, stroke) {
-      g.beginPath();
-      if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
-      if (fill) { g.fillStyle = fill; g.fill(); }
-      if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
-    }
-
-    function txt(s, x, y, size = 30, color = C.ink, weight = 500, align = 'left', max) {
-      g.font = `${weight} ${size}px ${FONT}`;
-      g.fillStyle = color;
-      g.textAlign = align;
-      g.textBaseline = 'middle';
-      let out = String(s);
-      if (max && g.measureText(out).width > max) {
-        while (out.length > 1 && g.measureText(out + '…').width > max) out = out.slice(0, -1);
-        out += '…';
-      }
-      g.fillText(out, x, y);
-    }
-
-    function drawBuilding(x, y, w, h) {
-      box(x, y, w, h, C.sky, 20);
-      const total = Math.round(num('floors')), mine = Math.round(num('floor'));
-      const n = Math.min(14, Math.max(3, total || 7));
-      const mineRow = mine > 0 && total > 0 ? Math.max(1, Math.min(n, Math.round(mine / Math.max(total, mine) * n))) : 0;
-      const bw = 190, fh = Math.min(30, (h - 90) / n), bx = x + 40, base = y + h - 40;
-      box(x + 16, base, w - 32, 8, C.green, 4);
-      box(bx, base - n * fh - 10, bw, n * fh + 10, C.ink, 6);
-      for (let i = 1; i <= n; i++) {
-        const fy = base - i * fh;
-        if (i === mineRow) box(bx + 6, fy + 2, bw - 12, fh - 4, C.amber, 3);
-        for (let k = 0; k < 4; k++) box(bx + 16 + k * 34, fy + 6, 22, fh - 12, i === mineRow ? '#fff7e6' : '#8fb8c2', 2);
-        if (val('lift') !== '不要' && val('lift') !== '不需要') box(bx + bw - 30, fy + 3, 16, fh - 6, '#b7c4c8', 2);
-      }
-      txt(mine || total ? `${mine || '?'}F / ${total || '?'}F` : '樓層不拘', bx + bw / 2, y + 28, 28, C.ink, 700, 'center');
-
-      // 右側：捷運與周遭
-      const rx = x + 270, rw = w - 290;
-      const rows = [
-        ['捷', C.teal, walkMin() ? `步行約 ${walkMin()} 分（${fmt(num('mrt'), 0)} m）` : '捷運距離不拘'],
-        ['街', C.muted, val('street') || '交通/靜巷不拘'],
-        ['校', C.amber, '學校：' + (val('school') || '不拘')],
-        ['園', C.green, '公園：' + (val('park_') || '不拘')],
-        ['避', C.red, '避開：' + (val('nimby') || '未指定')]
-      ];
-      rows.forEach(([icon, color, label], i) => {
-        const cy = y + 46 + i * ((h - 80) / 5) + 14;
-        box(rx, cy - 25, 50, 50, color, 25);
-        txt(icon, rx + 25, cy + 1, 26, '#fff', 700, 'center');
-        txt(label, rx + 66, cy, 27, C.ink, 600, 'left', rw - 66);
-      });
-    }
-
-    function drawPlan(x, y, w, h) {
-      const rooms = Math.min(5, Math.round(num('rooms'))), halls = Math.min(3, Math.round(num('halls')));
-      const baths = Math.min(3, Math.round(num('baths'))), balcony = Math.min(3, Math.round(num('balcony')));
-      const ph = balcony ? h - 56 : h, half = ph / 2;
-      const room = (rx, ry, rw, rh, label, fill) => {
-        box(rx, ry, rw, rh, fill, 0, C.ink);
-        txt(label, rx + rw / 2, ry + rh / 2, 26, C.ink, 600, 'center', rw - 8);
-      };
-      const bed = Math.max(1, rooms);
-      for (let i = 0; i < bed; i++) room(x + i * w / bed, y, w / bed, half, rooms ? (i ? `臥室 ${i + 1}` : '主臥') : '房間不拘', '#fdf3e1');
-      const lower = [];
-      for (let i = 0; i < Math.max(1, halls); i++) lower.push([halls ? (i ? '餐廳' : '客廳') : '客廳', 2, C.tint]);
-      lower.push([val('gas') === '不用瓦斯' ? '廚房(電)' : '廚房', 1.1, '#eef0f2']);
-      for (let i = 0; i < Math.max(1, baths); i++) lower.push([baths > 1 ? `衛浴 ${i + 1}` : '衛浴', 1, C.sky]);
-      const sum = lower.reduce((a, r) => a + r[1], 0);
-      let cx = x;
-      lower.forEach(([label, weight, fill]) => {
-        const rw = w * weight / sum;
-        room(cx, y + half, rw, half, label, fill);
-        cx += rw;
-      });
-      for (let i = 0; i < balcony; i++) {
-        const bw = w / balcony - 12;
-        box(x + i * w / balcony + 6, y + ph + 6, bw, 46, '#e4efe4', 6, C.green);
-        txt('陽台', x + i * w / balcony + 6 + bw / 2, y + ph + 30, 24, C.green, 700, 'center');
-      }
-    }
-
-    function draw() {
-      const f = figures(), money = f.rent ? '元' : '萬';
-      g.clearRect(0, 0, cv.width, cv.height);
-      box(0, 0, 1080, 1900, C.bg);
-
-      // 主視覺卡片：左側總價＋預算結構，右側權狀坪數＋單價＋室內坪數
-      box(40, 40, 1000, 336, C.teal, 28);
-      txt(f.rent ? '我的租屋許願卡' : '我的購屋許願卡', 80, 96, 38, '#d9f5f0', 700);
-
-      // 左欄：可負擔總價 / 月租預算
-      txt(f.rent ? '月租預算' : '可負擔總價', 80, 156, 26, '#bfe6e0', 500);
-      txt(f.total ? `${fmt(f.total)} ${money}` : '尚未填寫', 80, 224, 72, '#fff', 700, 'left', 490);
-      if (!f.rent) {
-        txt(f.renoShare ? `裝潢費占 ${fmt(f.renoShare, 1)}%，約 ${fmt(f.reno)} 萬` : '裝潢費未編列', 80, 294, 26, '#ffe2a8', 700, 'left', 490);
-        if (num('park')) txt(`含車位預算 ${fmt(num('park'))} 萬`, 80, 334, 25, '#d9f5f0', 500, 'left', 490);
-      } else {
-        txt(num('fee') ? `管理費上限 ${fmt(num('fee'), 0)} 元/月` : '管理費不拘', 80, 294, 26, '#d9f5f0', 500, 'left', 490);
-      }
-
-      // 分隔線
-      g.beginPath();
-      g.moveTo(600, 140);
-      g.lineTo(600, 342);
-      g.strokeStyle = 'rgba(255,255,255,0.22)';
-      g.lineWidth = 2;
-      g.stroke();
-
-      // 右欄：權狀坪數＋垂直排列的每坪單價與實際室內坪數
-      txt('權狀坪數', 640, 156, 26, '#bfe6e0', 500);
-      txt(f.ping ? `${fmt(f.ping)} 坪` : '—', 640, 224, 68, '#fff', 700, 'left', 360);
-      const unitLabel = f.unit
-        ? (f.rent ? `每坪月租 ${fmt(f.unit, 0)} 元` : `每坪單價 ${fmt(f.unit)} 萬`)
-        : '每坪單價 —';
-      const innerLabel = f.inner ? `實際室內約 ${fmt(f.inner)} 坪` : '室內坪數 —';
-      txt(unitLabel, 640, 294, 26, '#ffffff', 600, 'left', 360);
-      txt(innerLabel, 640, 334, 26, '#d9f5f0', 600, 'left', 360);
-
-      // 建築與交通示意
-      drawBuilding(40, 404, 1000, 380);
-
-      // 理想格局示意
-      box(40, 814, 1000, 416, C.card, 24);
-      txt('理想格局（示意）', 72, 856, 30, C.ink, 700);
-      const layout = ['rooms', 'halls', 'baths'].map((id, i) => num(id) ? `${num(id)} ${'房廳衛'[i]}` : '').join(' ').trim();
-      txt(layout || '格局不拘', 1008, 856, 30, C.teal, 700, 'right');
-      drawPlan(72, 889, 936, 261);
-      txt('西曬：' + (val('west') || '未指定'), 72, 1192, 28, C.amber, 700, 'left', 936);
-
-      // 四大檢核區塊
-      const or = v => v || '不拘';
-      const groups = [
-        ['房屋', [
-          ['屋齡', num('age') ? `${num('age')} 年內` : '不拘'],
-          ['格局', layout || '不拘'],
-          ['樓層', num('floor') || num('floors') ? `${num('floor') || '?'} / ${num('floors') || '?'} 樓` : '不拘'],
-          ['電梯', or(val('lift'))],
-          ['陽台', $('balcony').value !== '' ? `${num('balcony')} 個` : '不拘']
-        ]],
-        ['地點', [
-          ['捷運', walkMin() ? `${val('station') ? val('station') + ' ' : ''}${walkMin()} 分` : '不拘'],
-          ['環境', or(val('street'))],
-          ['學校', or(val('school'))],
-          ['公園', or(val('park_'))],
-          ['嫌惡設施', val('nimby') || '未指定']
-        ]],
-        ['社區設備', [
-          ['管理員', or(val('guard'))],
-          ['管理費', num('fee') ? `${fmt(num('fee'), 0)} 元內` : '不拘'],
-          ['代收包裹', or(val('parcel'))],
-          ['垃圾處理', or(val('trash'))],
-          ['瓦斯', or(val('gas'))],
-          ['熱水器', or(val('heater'))]
-        ]],
-        ['居住品質', [
-          ['採光', or(val('light'))],
-          ['窗景', or(val('view'))],
-          ['西曬', val('west') || '未指定'],
-          ['通風', or(val('air'))],
-          ['隔音', or(val('sound'))],
-          ['水壓', or(val('water'))],
-          ['抽水馬達', or(val('pump'))]
-        ]]
-      ];
-
-      groups.forEach(([title, items], i) => {
-        const x = 40 + (i % 2) * 510, y = i < 2 ? 1260 : 1550;
-        const h = i < 2 ? 270 : 280;
-        box(x, y, 490, h, C.card, 24);
-        txt(title, x + 28, y + 30, 28, C.teal, 700);
-        items.forEach(([k, v], j) => {
-          const cy = y + 70 + j * (i < 2 ? 40 : 32);
-          box(x + 28, cy - 11, 22, 22, null, 4, C.muted);
-          txt(k, x + 64, cy, 24, C.muted);
-          txt(v, x + 200, cy, 25, C.ink, 700, 'left', 265);
-        });
-      });
-
-      if (val('memo')) txt('其他願望：' + val('memo'), 540, 1865, 28, C.ink, 600, 'center', 980);
-    }
-
-    /* ---------- 狀態與存檔 ---------- */
-    const snapshot = () => {
-      const f = {};
-      inputs.forEach(e => { f[e.id] = e.value; });
-      Object.keys(segState).forEach(k => { f[k] = segState[k]; });
-      return JSON.stringify({ type: document.body.dataset.type, f });
-    };
-
-    let savedSnapshot = '', hasSavedData = false;
-
-    function render(message) {
-      const f = figures(), money = f.rent ? '元' : '萬';
-      const calcParts = [
-        f.reno ? `裝潢費 ${fmt(f.reno)} ${money}` : '',
-        f.ping ? `換算權狀約 ${fmt(f.ping)} 坪` : '填入總價與每坪單價後換算坪數',
-        f.inner ? `室內約 ${fmt(f.inner)} 坪` : ''
-      ].filter(Boolean);
-      $('calc').textContent = calcParts.join('　｜　');
-      $('walk').textContent = walkMin() ? `步行約 ${walkMin()} 分鐘（以每分鐘 ${WALK} 公尺估算）` : '';
-
-      document.querySelectorAll('[data-type-opt]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.dataset.typeOpt === document.body.dataset.type));
-      });
-
-      const dirty = snapshot() !== savedSnapshot;
-      $('saveBtn').textContent = typeof message === 'string' ? message : dirty ? '存檔' : hasSavedData ? '✓ 已存檔' : '存檔';
-      $('saveBtn').classList.toggle('dirty', dirty);
-      draw();
-    }
-
-    // 依房價試算的同一套公式，把已存檔的條件換算成總價、裝潢比例（%）與單價
-    function importFromCalc() {
-      let saved;
-      try { saved = JSON.parse(localStorage.getItem(HOUSE_KEY)); } catch (e) {}
-      if (!saved || !saved.f || !saved.s) {
-        $('importNote').textContent = '找不到資料，請先到「可負擔房價試算」按存檔。';
-        return;
-      }
-      const s = saved.s, v = id => parseFloat(saved.f[id]) || 0;
-      const down = v('downNum'), r = s.reno / 100, n = s.years * 12, mr = v('rateNum') / 1200;
-      let price = v('target');
-      if (!price) {
-        const per = s.mode === 'annuity' ? mr / (1 - Math.pow(1 + mr, -n)) : 1 / n + mr;
-        const byDown = down / (1 - s.ltv + r);
-        const byIncome = v('income') > 0 ? (down + v('income') * s.cap / per) / (1 + r) : Infinity;
-        price = Math.floor(Math.min(byDown, byIncome) * 10 + 1e-6) / 10;
-      }
-      if (!(price > 0)) {
-        $('importNote').textContent = '試算資料不完整，請回房價試算確認。';
-        return;
-      }
-      const round = (x, d) => String(Math.round(x * 10 ** d) / 10 ** d);
-      $('total').value = round(price * (1 + r), 1);
-      $('reno').value = round(r / (1 + r) * 100, 1); // 轉為百分比
-      $('unit').value = saved.f.unit || '';
-      $('park').value = saved.f.park || '';
-      $('pub').value = s.pub;
-      $('importNote').textContent = `已帶入：房價 ${fmt(price)} 萬＋裝潢 ${fmt(price * r)} 萬。`;
+  }
+  segGroups.forEach(group => {
+    const key = group.dataset.seg;
+    group.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      segState[key] = btn.dataset.val;
+      syncSegUI();
       render();
-    }
-
-    $('form').addEventListener('input', () => render());
-    $('form').addEventListener('submit', e => e.preventDefault());
-    document.querySelectorAll('[data-type-opt]').forEach(b => {
-      b.onclick = () => { document.body.dataset.type = b.dataset.typeOpt; render(); };
     });
-    $('importBtn').onclick = importFromCalc;
-    $('saveBtn').onclick = () => {
-      try {
-        const data = snapshot();
-        localStorage.setItem(KEY, data);
-        savedSnapshot = data;
-        hasSavedData = true;
-        render();
-      } catch (e) { render('存檔失敗'); }
-    };
+  });
 
-    const fileName = () => (isRent() ? '租屋' : '購屋') + '許願卡.png';
-    const toBlob = () => new Promise(done => cv.toBlob(done, 'image/png'));
-    $('download').onclick = async () => {
-      const url = URL.createObjectURL(await toBlob());
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName();
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    };
+  // ===== Figures =====
+  function figures() {
+    const rent = isRent();
+    const total = rent ? num('rent') : num('total');
+    const renoShare = rent ? 0 : Math.min(100, num('reno'));
+    const reno = total * renoShare / 100;
+    const unit = rent ? num('rentUnit') : num('unit');
+    const house = total - reno - (rent ? 0 : num('park'));
+    const ping = unit > 0 && house > 0 ? house / unit : null;
+    const pub = Math.min(90, num('pub'));
+    return { rent, total, renoShare, reno, unit, ping, inner: ping && pub ? ping * (100 - pub) / 100 : null };
+  }
+  const walkMin = () => num('mrt') > 0 ? Math.ceil(num('mrt') / WALK) : null;
 
-    if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) {
-      $('share').hidden = false;
-      $('share').onclick = async () => {
-        const file = new File([await toBlob()], fileName(), { type: 'image/png' });
-        navigator.share({ files: [file] }).catch(() => {});
-      };
+  // ===== Canvas (無格局圖) =====
+  const cv = $('card'), g = cv.getContext('2d');
+  const C = {
+    bg: '#f4f1ea', card: '#ffffff', ink: '#14252b', muted: '#66757a',
+    line: '#e3ded3', teal: '#0f766e', tint: '#e3f3f0', amber: '#d97706',
+    sky: '#dcecf6', green: '#4f9d69', red: '#c43535'
+  };
+
+  function box(x, y, w, h, fill, r = 0, stroke) {
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2.5; g.stroke(); }
+  }
+  function txt(s, x, y, size = 28, color = C.ink, weight = 500, align = 'left', max) {
+    g.font = `${weight} ${size}px ${FONT}`;
+    g.fillStyle = color;
+    g.textAlign = align;
+    g.textBaseline = 'middle';
+    let out = String(s);
+    if (max && g.measureText(out).width > max) {
+      while (out.length > 1 && g.measureText(out + '…').width > max) out = out.slice(0, -1);
+      out += '…';
+    }
+    g.fillText(out, x, y);
+  }
+
+  function draw() {
+    const f = figures(), money = f.rent ? '元' : '萬';
+    g.clearRect(0, 0, cv.width, cv.height);
+    box(0, 0, 1080, 1480, C.bg);
+
+    // Header card
+    box(40, 36, 1000, 280, C.teal, 24);
+    txt(f.rent ? '我的租屋許願卡' : '我的購屋許願卡', 80, 80, 36, '#d9f5f0', 700);
+    txt(f.rent ? '月租預算' : '可負擔總價', 80, 140, 24, '#bfe6e0', 500);
+    txt(f.total ? `${fmt(f.total)} ${money}` : '尚未填寫', 80, 200, 64, '#fff', 700, 'left', 460);
+
+    if (!f.rent) {
+      txt(f.renoShare ? `裝潢 ${fmt(f.renoShare, 1)}% ≈ ${fmt(f.reno)} 萬` : '裝潢費未編列', 80, 260, 24, '#ffe2a8', 600);
+    } else {
+      txt(num('fee') ? `管理費上限 ${fmt(num('fee'), 0)} 元/月` : '管理費不拘', 80, 260, 24, '#d9f5f0', 500);
     }
 
-    // 載入舊存檔並相容處理
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && saved.f) {
-        hasSavedData = true;
-        document.body.dataset.type = saved.type === 'rent' ? 'rent' : 'buy';
-        inputs.forEach(e => {
-          if (typeof saved.f[e.id] === 'string') e.value = saved.f[e.id];
-        });
-        Object.keys(segState).forEach(k => {
-          if (typeof saved.f[k] === 'string') segState[k] = saved.f[k];
-        });
-      }
-    } catch (e) {}
+    // Right side of header
+    g.beginPath(); g.moveTo(580, 110); g.lineTo(580, 290);
+    g.strokeStyle = 'rgba(255,255,255,0.2)'; g.lineWidth = 2; g.stroke();
 
-    syncSegUI();
-    savedSnapshot = snapshot();
+    txt('權狀坪數', 620, 140, 24, '#bfe6e0', 500);
+    txt(f.ping ? `${fmt(f.ping)} 坪` : '—', 620, 200, 56, '#fff', 700);
+    txt(f.unit ? (f.rent ? `每坪月租 ${fmt(f.unit, 0)} 元` : `每坪單價 ${fmt(f.unit)} 萬`) : '單價 —', 620, 260, 24, '#fff', 600);
+
+    // 四大區塊
+    const or = v => v || '不拘';
+    const layout = ['rooms', 'halls', 'baths'].map((id, i) => num(id) ? `\( {num(id)} \){'房廳衛'[i]}` : '').join(' ').trim();
+
+    const groups = [
+      ['房屋條件', [
+        ['屋齡', num('age') ? `${num('age')} 年內` : '不拘'],
+        ['格局', layout || '不拘'],
+        ['樓層', (num('floor') || num('floors')) ? `${num('floor') || '?'} / ${num('floors') || '?'} 樓` : '不拘'],
+        ['電梯', or(val('lift'))],
+        ['陽台', \( ('balcony').value !== '' ? ` \){num('balcony')} 個` : '不拘']
+      ]],
+      ['地點與周遭', [
+        ['捷運', walkMin() ? `\( {val('station') ? val('station') + ' ' : ''} \){walkMin()} 分` : '不拘'],
+        ['環境', or(val('street'))],
+        ['學校', or(val('school'))],
+        ['公園', or(val('park_'))],
+        ['嫌惡設施', val('nimby') || '未指定']
+      ]],
+      ['社區設備', [
+        ['管理員', or(val('guard'))],
+        ['管理費', num('fee') ? `${fmt(num('fee'), 0)} 元內` : '不拘'],
+        ['代收包裹', or(val('parcel'))],
+        ['垃圾處理', or(val('trash'))],
+        ['瓦斯', or(val('gas'))],
+        ['熱水器', or(val('heater'))]
+      ]],
+      ['居住品質', [
+        ['採光', or(val('light'))],
+        ['窗景', or(val('view'))],
+        ['西曬', val('west') || '未指定'],
+        ['通風', or(val('air'))],
+        ['隔音', or(val('sound'))],
+        ['水壓', or(val('water'))],
+        ['抽水馬達', or(val('pump'))]
+      ]]
+    ];
+
+    groups.forEach(([title, items], i) => {
+      const x = 40 + (i % 2) * 510;
+      const y = i < 2 ? 340 : 780;
+      const h = i < 2 ? 400 : 460;
+      box(x, y, 490, h, C.card, 20);
+      txt(title, x + 28, y + 36, 28, C.teal, 700);
+      items.forEach(([k, v], j) => {
+        const cy = y + 84 + j * 48;
+        box(x + 28, cy - 12, 24, 24, null, 5, C.muted); // checkbox 框
+        txt(k, x + 66, cy, 24, C.muted, 500);
+        txt(v, x + 190, cy, 25, C.ink, 700, 'left', 280);
+      });
+    });
+
+    if (val('memo')) {
+      txt('其他願望：' + val('memo'), 540, 1420, 26, C.ink, 600, 'center', 960);
+    }
+  }
+
+  // ===== Snapshot / Save =====
+  const snapshot = () => {
+    const f = {};
+    inputs.forEach(e => { f[e.id] = e.value; });
+    Object.keys(segState).forEach(k => { f[k] = segState[k]; });
+    return JSON.stringify({ type: document.body.dataset.type, f });
+  };
+
+  let savedSnapshot = '';
+  let hasSavedData = false;
+
+  function render() {
+    const f = figures(), money = f.rent ? '元' : '萬';
+    const calcParts = [
+      f.reno ? `裝潢費 ${fmt(f.reno)} ${money}` : '',
+      f.ping ? `權狀約 ${fmt(f.ping)} 坪` : '',
+      f.inner ? `室內約 ${fmt(f.inner)} 坪` : ''
+    ].filter(Boolean);
+    $('calc').textContent = calcParts.length ? calcParts.join('　｜　') : (isRent() ? '填入月租與每坪月租後換算' : '填入總價與每坪單價後換算坪數');
+    $('walk').textContent = walkMin() ? `步行約 ${walkMin()} 分鐘（每分鐘 ${WALK} 公尺）` : '';
+
+    document.querySelectorAll('[data-type-opt]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.typeOpt === document.body.dataset.type));
+    });
+
+    const dirty = snapshot() !== savedSnapshot;
+    $('saveBtn').textContent = dirty ? '存檔條件' : (hasSavedData ? '✓ 已存檔' : '存檔條件');
+    $('saveBtn').classList.toggle('primary', dirty);
+    draw();
+  }
+
+  // ===== Import =====
+  function importFromCalc() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(HOUSE_KEY)); } catch (e) {}
+    if (!saved || !saved.f || !saved.s) {
+      $('importNote').textContent = '找不到資料，請先到「可負擔房價試算」按存檔。';
+      return;
+    }
+    const s = saved.s, v = id => parseFloat(saved.f[id]) || 0;
+    const down = v('downNum'), r = s.reno / 100, n = s.years * 12, mr = v('rateNum') / 1200;
+    let price = v('target');
+    if (!price) {
+      const per = s.mode === 'annuity' ? mr / (1 - Math.pow(1 + mr, -n)) : 1 / n + mr;
+      const byDown = down / (1 - s.ltv + r);
+      const byIncome = v('income') > 0 ? (down + v('income') * s.cap / per) / (1 + r) : Infinity;
+      price = Math.floor(Math.min(byDown, byIncome) * 10 + 1e-6) / 10;
+    }
+    if (!(price > 0)) {
+      $('importNote').textContent = '試算資料不完整，請回房價試算確認。';
+      return;
+    }
+    const round = (x, d) => String(Math.round(x * 10 ** d) / 10 ** d);
+    $('total').value = round(price * (1 + r), 1);
+    $('reno').value = round(r / (1 + r) * 100, 1);
+    $('unit').value = saved.f.unit || '';
+    $('park').value = saved.f.park || '';
+    $('pub').value = s.pub;
+    $('importNote').textContent = `已帶入：房價 ${fmt(price)} 萬＋裝潢 ${fmt(price * r)} 萬。`;
     render();
-    if (document.fonts) document.fonts.ready.then(draw);
-  </script>
+  }
+
+  // ===== Events =====
+  $('form').addEventListener('input', () => render());
+  $('form').addEventListener('submit', e => e.preventDefault());
+
+  document.querySelectorAll('[data-type-opt]').forEach(b => {
+    b.onclick = () => {
+      document.body.dataset.type = b.dataset.typeOpt;
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.onclick = () => {
+      document.body.dataset.mode = b.dataset.mode;
+      document.querySelectorAll('[data-mode]').forEach(x => {
+        x.setAttribute('aria-pressed', String(x.dataset.mode === b.dataset.mode));
+      });
+      if (b.dataset.mode === 'view') renderHouseList();
+    };
+  });
+
+  $('importBtn').onclick = importFromCalc;
+
+  $('saveBtn').onclick = () => {
+    try {
+      const data = snapshot();
+      localStorage.setItem(KEY, data);
+      savedSnapshot = data;
+      hasSavedData = true;
+      render();
+    } catch (e) {
+      alert('存檔失敗');
+    }
+  };
+
+  // Download / Share
+  const fileName = () => (isRent() ? '租屋' : '購屋') + '許願卡.png';
+  const toBlob = () => new Promise(done => cv.toBlob(done, 'image/png'));
+  $('download').onclick = async () => {
+    const url = URL.createObjectURL(await toBlob());
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) {
+    $('share').hidden = false;
+    $('share').onclick = async () => {
+      const file = new File([await toBlob()], fileName(), { type: 'image/png' });
+      navigator.share({ files: [file] }).catch(() => {});
+    };
+  }
+
+  // ===== 看屋版邏輯 =====
+  function getWishItems() {
+    const or = v => v || '不拘';
+    const layout = ['rooms', 'halls', 'baths'].map((id, i) => num(id) ? `\( {num(id)} \){'房廳衛'[i]}` : '').join(' ').trim();
+    return [
+      { key: 'age', label: '屋齡', value: num('age') ? `${num('age')} 年內` : '不拘' },
+      { key: 'layout', label: '格局', value: layout || '不拘' },
+      { key: 'floor', label: '樓層', value: (num('floor') || num('floors')) ? `${num('floor') || '?'} / ${num('floors') || '?'} 樓` : '不拘' },
+      { key: 'lift', label: '電梯', value: or(val('lift')) },
+      { key: 'balcony', label: '陽台', value: \( ('balcony').value !== '' ? ` \){num('balcony')} 個` : '不拘' },
+      { key: 'mrt', label: '捷運', value: walkMin() ? `\( {val('station') ? val('station') + ' ' : ''} \){walkMin()} 分` : '不拘' },
+      { key: 'street', label: '環境', value: or(val('street')) },
+      { key: 'school', label: '學校', value: or(val('school')) },
+      { key: 'park_', label: '公園', value: or(val('park_')) },
+      { key: 'nimby', label: '嫌惡設施', value: val('nimby') || '未指定' },
+      { key: 'guard', label: '管理員', value: or(val('guard')) },
+      { key: 'fee', label: '管理費', value: num('fee') ? `${fmt(num('fee'), 0)} 元內` : '不拘' },
+      { key: 'parcel', label: '代收包裹', value: or(val('parcel')) },
+      { key: 'trash', label: '垃圾處理', value: or(val('trash')) },
+      { key: 'gas', label: '瓦斯', value: or(val('gas')) },
+      { key: 'heater', label: '熱水器', value: or(val('heater')) },
+      { key: 'light', label: '採光', value: or(val('light')) },
+      { key: 'view', label: '窗景', value: or(val('view')) },
+      { key: 'west', label: '西曬', value: val('west') || '未指定' },
+      { key: 'air', label: '通風', value: or(val('air')) },
+      { key: 'sound', label: '隔音', value: or(val('sound')) },
+      { key: 'water', label: '水壓', value: or(val('water')) },
+      { key: 'pump', label: '抽水馬達', value: or(val('pump')) },
+    ];
+  }
+
+  let houses = [];
+
+  function loadHouses() {
+    try {
+      houses = JSON.parse(localStorage.getItem(HOUSES_KEY)) || [];
+    } catch (e) { houses = []; }
+  }
+  function saveHouses() {
+    localStorage.setItem(HOUSES_KEY, JSON.stringify(houses));
+  }
+
+  function renderHouseList() {
+    loadHouses();
+    const list = $('houseList');
+    const empty = $('emptyHouses');
+    list.innerHTML = '';
+
+    if (!houses.length) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+
+    const items = getWishItems();
+
+    houses.forEach((house, idx) => {
+      const checked = house.checked || {};
+      const total = items.length;
+      const done = items.filter(it => checked[it.key]).length;
+      const ratio = total ? done / total : 0;
+      let scoreClass = 'score-mid', scoreText = `\( {done}/ \){total}`;
+      if (ratio >= 0.8) { scoreClass = 'score-good'; scoreText = `符合 \( {done}/ \){total}`; }
+      else if (ratio < 0.5) { scoreClass = 'score-bad'; scoreText = `符合 \( {done}/ \){total}`; }
+
+      const card = document.createElement('div');
+      card.className = 'house-card';
+      card.innerHTML = `
+        <div class="house-card-header">
+          <input type="text" value="\( {house.name || ''}" placeholder="物件名稱 / 地址" data-idx=" \){idx}" class="house-name" />
+          <span class="house-score \( {scoreClass}"> \){scoreText}</span>
+          <button type="button" data-del="${idx}" style="height:34px;padding:0 10px;font-size:0.8rem;">刪除</button>
+        </div>
+        <div class="check-list" data-idx="${idx}"></div>
+        <textarea class="house-memo" data-idx="\( {idx}" placeholder="看屋備註（優缺點、感覺…）"> \){house.memo || ''}</textarea>
+      `;
+      list.appendChild(card);
+
+      const checkList = card.querySelector('.check-list');
+      items.forEach(it => {
+        const isChecked = !!checked[it.key];
+        const row = document.createElement('label');
+        row.className = 'check-item' + (isChecked ? ' checked' : '');
+        row.innerHTML = `
+          <input type="checkbox" data-key="${it.key}" ${isChecked ? 'checked' : ''} />
+          <span class="label"><strong>\( {it.label}</strong> \){it.value}</span>
+        `;
+        checkList.appendChild(row);
+      });
+    });
+
+    // 事件綁定
+    list.querySelectorAll('.house-name').forEach(el => {
+      el.onchange = () => {
+        houses[+el.dataset.idx].name = el.value;
+        saveHouses();
+      };
+    });
+    list.querySelectorAll('.house-memo').forEach(el => {
+      el.onchange = () => {
+        houses[+el.dataset.idx].memo = el.value;
+        saveHouses();
+      };
+    });
+    list.querySelectorAll('[data-del]').forEach(el => {
+      el.onclick = () => {
+        if (confirm('確定刪除此物件？')) {
+          houses.splice(+el.dataset.del, 1);
+          saveHouses();
+          renderHouseList();
+        }
+      };
+    });
+    list.querySelectorAll('.check-item input').forEach(el => {
+      el.onchange = () => {
+        const idx = +el.closest('.check-list').dataset.idx;
+        if (!houses[idx].checked) houses[idx].checked = {};
+        houses[idx].checked[el.dataset.key] = el.checked;
+        saveHouses();
+        renderHouseList();
+      };
+    });
+  }
+
+  function addHouse() {
+    houses.push({ name: '', checked: {}, memo: '' });
+    saveHouses();
+    renderHouseList();
+  }
+
+  $('addHouse').onclick = addHouse;
+  $('addHouseEmpty').onclick = addHouse;
+  $('clearHouses').onclick = () => {
+    if (confirm('確定清除所有看屋物件？')) {
+      houses = [];
+      saveHouses();
+      renderHouseList();
+    }
+  };
+
+  // ===== 載入舊資料 =====
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && saved.f) {
+      hasSavedData = true;
+      document.body.dataset.type = saved.type === 'rent' ? 'rent' : 'buy';
+      inputs.forEach(e => {
+        if (typeof saved.f[e.id] === 'string') e.value = saved.f[e.id];
+      });
+      Object.keys(segState).forEach(k => {
+        if (typeof saved.f[k] === 'string') segState[k] = saved.f[k];
+      });
+    }
+  } catch (e) {}
+
+  // 相容舊版 key
+  try {
+    if (!localStorage.getItem(KEY)) {
+      const old = JSON.parse(localStorage.getItem('home-wish-v1'));
+      if (old && old.f) {
+        localStorage.setItem(KEY, JSON.stringify(old));
+        hasSavedData = true;
+        document.body.dataset.type = old.type === 'rent' ? 'rent' : 'buy';
+        inputs.forEach(e => { if (typeof old.f[e.id] === 'string') e.value = old.f[e.id]; });
+        Object.keys(segState).forEach(k => { if (typeof old.f[k] === 'string') segState[k] = old.f[k]; });
+      }
+    }
+  } catch (e) {}
+
+  syncSegUI();
+  savedSnapshot = snapshot();
+  render();
+  if (document.fonts) document.fonts.ready.then(draw);
+</script>
 </body>
 </html>
