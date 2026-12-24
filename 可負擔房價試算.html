@@ -286,6 +286,21 @@
     #rentStatus { display: block; margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: 0; }
     #rentRow .sub { text-align: left; margin: 0; }
     #breakEven { display: none; }
+    .head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .card-btn { width: 32px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--card); color: var(--muted); }
+    header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    @media (max-width: 400px) { header h1 { font-size: 1.02rem; } .title { gap: 8px; } }
+    #cardDialog { margin: auto; width: min(420px, calc(100vw - 24px)); max-height: min(88vh, 88dvh); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--fg); overflow: hidden; }
+    #cardDialog[open] { display: flex; flex-direction: column; }
+    #cardDialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); font-weight: 700; }
+    .dlg-body { overflow-y: auto; padding: 12px; min-height: 0; }
+    #card { display: block; width: 100%; height: auto; border-radius: 10px; }
+    .dlg-actions { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+    .dlg-actions button { flex: 1; height: 40px; }
+    #download { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+    /* 手機改為由下往上的面板，按鈕落在拇指可及處 */
+    @media (max-width: 600px) { #cardDialog { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: var(--radius) var(--radius) 0 0; } }
   </style>
 </head>
 <body>
@@ -295,7 +310,10 @@
       <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
       <h1>可負擔房價試算</h1>
     </div>
+    <div class="head-actions">
+    <button type="button" class="card-btn" id="cardBtn" aria-label="產生圖卡" title="產生圖卡"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="5.8" cy="6" r="1"/><path d="m3 12 3.5-3.5 2.5 2.5 2-2 2.5 2.5"/></svg></button>
     <button type="button" class="save-btn interactive-btn" id="saveBtn" aria-live="polite">存檔</button>
+  </div>
   </header>
   <main>
     <div class="col">
@@ -504,6 +522,12 @@
     <div><span>首期月付</span><b id="barPay"></b></div>
     <div id="barRatioBox"><span>占月收入</span><b id="barRatio"></b></div>
   </nav>
+
+  <dialog id="cardDialog" aria-labelledby="cardTitle">
+    <div class="dlg-head"><span id="cardTitle">試算圖卡</span><button type="button" id="cardClose">關閉</button></div>
+    <div class="dlg-body"><canvas id="card" width="1080" height="1200" role="img" aria-label="試算圖卡預覽"></canvas></div>
+    <div class="dlg-actions"><button type="button" id="download">下載圖卡</button><button type="button" id="share" hidden>分享</button></div>
+  </dialog>
 
   <script>
     document.addEventListener("touchstart", () => {}, { passive: true });
@@ -872,6 +896,100 @@
       FIELDS.forEach(id => $(id).value = $(id).defaultValue);
       location.reload();
     };
+    /* ---------- 圖卡：文字直接取自頁面，確保和畫面一致 ---------- */
+    const cv = $('card'), g = cv.getContext('2d');
+    const FONT = '"Plus Jakarta Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    const C = { bg: '#f4f6f9', card: '#ffffff', ink: '#0f172a', muted: '#64748b', line: '#e2e8f0', teal: '#0f766e', mint: '#99f6e4', good: '#1e7f52', warn: '#8f6400', bad: '#c43535' };
+    function box(x, y, w, h, fill, r = 0) {
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+      g.fillStyle = fill; g.fill();
+    }
+    function text(str, x, y, size = 30, color = C.ink, weight = 500, align = 'left', max) {
+      g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+      let out = String(str);
+      if (max && g.measureText(out).width > max) {
+        while (out.length > 1 && g.measureText(out + '…').width > max) out = out.slice(0, -1);
+        out += '…';
+      }
+      g.fillText(out, x, y);
+    }
+    function drawCard() {
+      const down = last.downNum * 1e4;
+      const custom = parseFloat($('target').value) > 0;
+      const price = custom ? parseFloat($('target').value) * 1e4 : afford;
+      const loan = loanFor(price, down);
+      const income = parseFloat($('income').value) * 1e4;
+      const t = id => $(id).textContent;
+      const unitText = id => t(id).replace(/([\d.,]+)/, '$1 ');
+      cv.height = 1400;
+      box(0, 0, 1080, 1400, C.bg);
+
+      box(40, 40, 1000, 280, C.teal, 28);
+      text(custom ? '想買總價' : '可負擔房價', 80, 98, 32, C.mint, 700);
+      text(`${wan(price)} 萬`, 80, 188, 92, '#fff', 700, 'left', 920);
+      text(`自備款 ${wan(down)} 萬　·　貸款 ${wan(loan)} 萬${state.reno ? `　·　裝潢雜支 ${state.reno}%` : ''}`, 80, 276, 28, '#fff', 500, 'left', 920);
+
+      // 每月還款與占收入比例
+      box(40, 340, 1000, 340, C.card, 28);
+      text(state.mode === 'annuity' ? '每月還款' : '首期月付', 80, 392, 28, C.muted);
+      text(t('pay'), 80, 456, 64, C.ink, 700, 'left', 560);
+      text(`${state.years} 年・利率 ${last.rateNum}%・${state.mode === 'annuity' ? '本利攤還' : '本金攤還'}`, 80, 520, 26, C.muted);
+      if (income > 0) {
+        const q = parseFloat(t('ratio')) / 100;
+        const color = q <= 1 / 3 + 0.0005 ? C.good : q <= 0.5 ? C.warn : C.bad;
+        text('占月收入', 1000, 392, 28, C.muted, 500, 'right');
+        text(t('ratio'), 1000, 456, 64, color, 700, 'right');
+        text(t('status'), 1000, 520, 28, color, 700, 'right');
+        box(80, 570, 920, 16, C.line, 8);
+        box(80, 570, Math.max(16, 920 * Math.min(1, q)), 16, color, 8);
+        [[1 / 3, '1/3'], [0.5, '50%']].forEach(([v, label]) => { box(80 + 920 * v, 562, 3, 32, C.muted); text(label, 80 + 920 * v, 624, 24, C.muted, 500, 'center'); });
+      } else {
+        text('未填月收入', 1000, 456, 30, C.muted, 500, 'right');
+      }
+
+      // 坪數
+      box(40, 700, 1000, 200, C.card, 28);
+      [['可購買坪數', 'ping'], ['實際使用', 'inner'], ['實際每坪', 'innerUnit']].forEach(([label, id], i) => {
+        const x = 80 + i * 320;
+        text(label, x, 756, 26, C.muted);
+        text(unitText(id), x, 818, 46, C.ink, 700, 'left', 290);
+      });
+      text(`地區單價 ${$('unit').value || '—'} 萬/坪・公設比 ${state.pub}%${parseFloat($('park').value) > 0 ? `・車位 ${$('park').value} 萬` : ''}`, 80, 868, 24, C.muted, 500, 'left', 920);
+
+      // 長期成本與租買比較
+      box(40, 920, 1000, 240, C.card, 28);
+      text('總利息', 80, 972, 26, C.muted); text(t('sInt'), 80, 1024, 40, C.ink, 700);
+      text('購屋總支出', 400, 972, 26, C.muted); text(t('sAll'), 400, 1024, 40, C.ink, 700);
+      box(80, 1070, 920, 2, C.line);
+      text(t('rentStatus'), 80, 1116, 34, C.teal, 700);
+      const rentValue = parseFloat($('rent').value);
+      if (rentValue > 0) text(`月租 ${nt(rentValue)} 元・持有 ${state.hold} 年・年漲 ${state.growth}%`, 1000, 1116, 26, C.muted, 500, 'right', 640);
+
+      const d = new Date();
+      text(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 試算・僅供參考，實際以銀行核貸為準`, 540, 1198, 24, C.muted, 500, 'center');
+      const cropped = g.getImageData(0, 0, 1080, 1240);
+      cv.height = 1240; g.putImageData(cropped, 0, 0);
+    }
+
+    const dialog = $('cardDialog');
+    const toBlob = () => new Promise(done => cv.toBlob(done, 'image/png'));
+    const fileName = '房價試算圖卡.png';
+    $('cardBtn').onclick = () => { drawCard(); dialog.showModal(); };
+    $('cardClose').onclick = () => dialog.close();
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+    $('download').onclick = async () => {
+      const url = URL.createObjectURL(await toBlob());
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    };
+    if (navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })) {
+      $('share').hidden = false;
+      $('share').onclick = async () => navigator.share({ files: [new File([await toBlob()], fileName, { type: 'image/png' })] }).catch(() => {});
+    }
+
     render();
     try { hasSavedData = localStorage.getItem(KEY) !== null; } catch (e) {}
     savedSnapshot = snapshot();
