@@ -200,6 +200,13 @@
     .opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chips button { border-radius: 999px; padding: 0 13px; }
+    /* 加分項比偏好低一階：選取時只用淡色外框 */
+    [data-chips$=".bonus"] button[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-solid); color: var(--accent); }
+    [data-tri] button[aria-pressed="true"]::before { content: "✓ "; }
+    [data-tri] button.is-no { background: var(--card); border-color: var(--bad); color: var(--bad); }
+    [data-tri] button.is-no::before { content: "✕ "; }
+    .opts.aligned { flex: 1; grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .grp { flex-basis: 100%; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
     .warnset button[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
     .block { padding: 10px 0; border-top: 1px solid var(--line); }
     h2 + .block { border-top: 0; }
@@ -240,11 +247,12 @@
 <div class="row buy-only"><span class="label">每坪單價<small>萬</small></span><div class="field"><input data-k="wish.unit" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div></div>
 <div class="row buy-only"><span class="label">車位價<small>萬</small></span><div class="field"><input data-k="wish.park" type="number" min="0" step="any" inputmode="decimal" placeholder="選填" /></div></div>
 <div class="row rent-only"><span class="label">月租上限<small>元</small></span><div class="field"><input data-k="wish.rent" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div></div>
-<div class="row rent-only"><span class="label">每坪月租<small>元</small></span><div class="field"><input data-k="wish.rentUnit" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div></div>
-<div class="row "><span class="label">公設比<small>%</small></span><div class="field"><input data-k="wish.pub" type="number" min="0" step="any" inputmode="decimal" placeholder="選填" /></div></div>
+<div class="row rent-only"><span class="label">最少坪數<small>坪</small></span><div class="field"><input data-k="wish.rentPing" type="number" min="0" step="any" inputmode="decimal" placeholder="例 8" /></div></div>
+<div class="row buy-only"><span class="label">公設比<small>%</small></span><div class="field"><input data-k="wish.pub" type="number" min="0" step="any" inputmode="decimal" placeholder="選填" /></div></div>
 <p class="calc" id="calc" aria-live="polite"></p>
 </section>
-<section class=""><h2>格局<span>可複選・多於需求也算符合</span></h2>
+<section class=""><h2>房型與格局<span>可複選・多於需求也算符合</span></h2>
+<div class="row rent-only"><span class="label">房型</span><div class="field"><div class="chips" data-chips="wish.kind" data-mode="multi" role="group"></div></div></div>
 <div class="row "><span class="label">房</span><div class="field"><div class="opts" data-chips="wish.rooms" data-mode="multi" role="group"></div></div></div>
 <div class="row "><span class="label">廳</span><div class="field"><div class="opts" data-chips="wish.halls" data-mode="multi" role="group"></div></div></div>
 <div class="row "><span class="label">衛</span><div class="field"><div class="opts" data-chips="wish.baths" data-mode="multi" role="group"></div></div></div>
@@ -272,23 +280,24 @@
 <div class="row "><span class="label">名稱</span><div class="field"><input data-k="visit.name" type="text" maxlength="20" placeholder="例：古亭站 8 樓" /></div></div>
 <div class="row buy-only"><span class="label">總價<small>萬・含車位</small></span><div class="field"><input data-k="visit.price" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="price"></p></div>
 <div class="row rent-only"><span class="label">月租<small>元</small></span><div class="field"><input data-k="visit.price_r" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="price"></p></div>
-<div class="row "><span class="label">權狀坪數<small>坪</small></span><div class="field"><input data-k="visit.ping" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="ping"></p></div>
+<div class="row "><span class="label">坪數<small class="buy-only">權狀坪</small><small class="rent-only">實際坪</small></span><div class="field"><input data-k="visit.ping" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="ping"></p></div>
 <div class="row "><span class="label">屋齡<small>年</small></span><div class="field"><input data-k="visit.age" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="age"></p></div>
 <div class="row "><span class="label">樓層</span><div class="field"><input data-k="visit.floor" type="number" min="0" step="any" inputmode="decimal" placeholder="物件" /><span class="label">／</span><input data-k="visit.floors" type="number" min="0" step="any" inputmode="decimal" placeholder="總樓層" /></div><p class="judge" data-judge="floor"></p></div>
 <div class="row "><span class="label">距捷運<small>公尺</small></span><div class="field"><input data-k="visit.mrt" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="mrt"></p></div>
 <div class="row "><span class="label">管理費<small>元／月</small></span><div class="field"><input data-k="visit.fee" type="number" min="0" step="any" inputmode="decimal" placeholder="" /></div><p class="judge" data-judge="fee"></p></div>
 </section>
 <section class=""><h2>實際格局<span>單選</span></h2>
+<div class="row rent-only"><span class="label">房型</span><div class="field"><div class="chips" data-chips="visit.kind" data-mode="single" role="group"></div></div><p class="judge" data-judge="kind"></p></div>
 <div class="row "><span class="label">房</span><div class="field"><div class="opts" data-chips="visit.rooms" data-mode="single" role="group"></div></div><p class="judge" data-judge="rooms"></p></div>
 <div class="row "><span class="label">廳</span><div class="field"><div class="opts" data-chips="visit.halls" data-mode="single" role="group"></div></div><p class="judge" data-judge="halls"></p></div>
 <div class="row "><span class="label">衛</span><div class="field"><div class="opts" data-chips="visit.baths" data-mode="single" role="group"></div></div><p class="judge" data-judge="baths"></p></div>
 <div class="row "><span class="label">陽台</span><div class="field"><div class="opts" data-chips="visit.balcony" data-mode="single" role="group"></div></div><p class="judge" data-judge="balcony"></p></div>
 </section>
-<section><h2>現場勾選<span>有符合才點</span></h2>
+<section><h2>現場勾選<span>點一下 ✓・再點 ✕</span></h2>
 <details><summary>怎麼判斷？</summary><p class="hint">關燈看亮度；開窗感受有沒有風；關窗靜聽一分鐘；看窗框、天花板、浴室外牆有沒有水痕或壁癌；開水龍頭並沖馬桶試水壓；在房內打一通電話試訊號。</p></details>
-<div class="block"><span class="label">環境</span><div class="chips" data-chips="visit.env" data-mode="multi" role="group"></div></div>
-<div class="block"><span class="label">居住品質</span><div class="chips" data-chips="visit.pref" data-mode="multi" role="group"></div></div>
-<div class="block"><span class="label">加分項</span><div class="chips" data-chips="visit.bonus" data-mode="multi" role="group"></div></div>
+<div class="block"><span class="label">環境</span><div class="chips" data-chips="visit.env" data-mode="multi" role="group" data-tri></div></div>
+<div class="block"><span class="label">居住品質</span><div class="chips" data-chips="visit.pref" data-mode="multi" role="group" data-tri></div></div>
+<div class="block"><span class="label">加分項（有才點）</span><div class="chips" data-chips="visit.bonus" data-mode="multi" role="group"></div></div>
 <div class="block"><span class="label">不能接受的狀況（有發現才點）</span><div class="chips warnset" data-chips="visit.nimby" data-mode="multi" role="group"></div></div>
 </section>
 <section><h2>紀錄與確認<span>不影響分數</span></h2>
@@ -317,9 +326,16 @@
     const KEY = 'home-wish-v2', OLD_KEY = 'home-wish-v1', HOUSE_KEY = 'house-calc-v3', WALK = 80;
     // 偏好一律寫成「看屋時看得出來」的句子
     const PREF = ['白天免開燈', '有對流窗', '關窗安靜', '無壁癌水痕', '衛浴有窗', '格局方正', '好曬衣', '收納夠用'];
-    const BONUS = ['電梯', '管理員', '代收包裹', '垃圾處理', '近學校', '近公園', '窗景', '天然氣', '電熱水器', '水壓夠強', '同層無馬達噪音', '手機訊號好', '插座夠用', '分離式冷氣', '大門會自鎖', '公共區整潔', '消防設備', '好停車'];
-    const RENT_ONLY = ['獨立電表', '獨立洗衣機', '可申請租補', '可遷戶籍', '可開伙', '可養寵物'];
-    BONUS.push(...RENT_ONLY);
+    const BONUS_GROUPS = [
+      ['距離', ['近學校', '近公園']],
+      ['大樓', ['電梯', '管理員', '垃圾處理', '代收包裹']],
+      ['公共區', ['公共區整潔', '大門會自鎖', '消防設備', '好停車']],
+      ['室內', ['天然氣', '分離式冷氣', '電熱水器', '手機訊號好', '預留插座', '窗景', '水壓夠強', '同層無馬達噪音']],
+      ['租約', ['台水計費', '台電計費', '獨立電表', '獨立洗衣機', '可申請租補', '可遷戶籍', '可開伙', '可養寵物']]
+    ];
+    const BONUS = BONUS_GROUPS.flatMap(g => g[1]);
+    const RENT_ONLY = BONUS_GROUPS[4][1];
+    const KINDS = ['雅房', '分租套房', '獨立套房', '整層住家'];
     const ENV = ['交通便利', '靜巷', '生活機能', '近市場', '夜間明亮'];
     const CHECKS = {
       buy: ['查過謄本與權狀', '問過漏水修繕紀錄', '問過非自然身故', '確認車位產權', '白天晚上各看一次'],
@@ -328,13 +344,13 @@
     const SPACES = ['主臥', '次臥', '客廳', '餐廳', '廚房', '書房'];
     const NIMBY = ['加油站', '宮廟', '高壓電塔', '基地台', '殯葬設施', '回收場', '夜市', '鐵路高架', '頂樓加蓋', '鐵皮屋頂', '鄰居菸味'];
     const LAYOUT = [['rooms', '房', [1, 2, 3, 4]], ['halls', '廳', [0, 1, 2]], ['baths', '衛', [1, 2, 3]], ['balcony', '陽台', [0, 1, 2]]];
-    const OPTIONS = { type: [['buy', '購屋'], ['rent', '租屋']], env: ENV, pref: PREF, bonus: BONUS, west: SPACES, nimby: NIMBY, check: [...new Set([...CHECKS.buy, ...CHECKS.rent])] };
+    const OPTIONS = { type: [['buy', '購屋'], ['rent', '租屋']], env: ENV, pref: PREF, bonus: BONUS, west: SPACES, nimby: NIMBY, check: [...new Set([...CHECKS.buy, ...CHECKS.rent])], kind: KINDS };
     LAYOUT.forEach(([k, , list]) => OPTIONS[k] = list.map(n => [n, k === 'rooms' && n === 4 ? '4+' : String(n)]));
 
     const blank = () => ({
       type: 'buy',
-      wish: { rooms: [], halls: [], baths: [], balcony: [], env: [], pref: [], bonus: [], nimby: [] },
-      visit: { env: [], pref: [], bonus: [], west: [], nimby: [], check: [] }
+      wish: { kind: [], rooms: [], halls: [], baths: [], balcony: [], env: [], pref: [], bonus: [], nimby: [] },
+      visit: { env: [], pref: [], bonus: [], west: [], nimby: [], check: [], no: [] }
     });
     let S = blank(), view = 'wish';
 
@@ -353,12 +369,15 @@
     function figures() {
       const w = S.wish, total = num(rent() ? w.rent : w.total);
       const reno = rent() ? 0 : num(w.reno);
-      const unit = num(rent() ? w.rentUnit : w.unit);
+      const unit = rent() ? 0 : num(w.unit);
       const house = total - reno - (rent() ? 0 : num(w.park));
-      const ping = unit > 0 && house > 0 ? house / unit : null;
-      const pub = Math.min(90, num(w.pub));
+      const ping = rent() ? num(w.rentPing) || null : unit > 0 && house > 0 ? house / unit : null;
+      const pub = rent() ? 0 : Math.min(90, num(w.pub));
       return { total, reno, unit, ping, inner: ping && pub ? ping * (100 - pub) / 100 : null, ratio: total > 0 && reno > 0 ? reno / total * 10 : 0 };
     }
+    // 套房與雅房不比房廳衛
+    const wishFull = () => !rent() || !S.wish.kind.length || S.wish.kind.includes('整層住家');
+    const visitFull = () => !rent() || (S.visit.kind ? S.visit.kind === '整層住家' : wishFull());
     // 連續的數字顯示成範圍，例如 2–3
     function span(list, key) {
       if (!list.length) return '';
@@ -369,15 +388,19 @@
 
     /* ---------- 看屋判定 ---------- */
     function judge() {
-      const w = S.wish, v = S.visit, f = figures(), must = [];
-      const add = (id, name, wished, actual, ok, shown) => { if (wished && actual) must.push({ id, name, ok, shown }); };
+      const w = S.wish, v = S.visit, f = figures(), must = [], pending = [];
+      const add = (id, name, wished, actual, ok, shown) => {
+        if (!wished) return;
+        if (actual) must.push({ id, name, ok, shown }); else pending.push(name);
+      };
       const price = rent() ? v.price_r : v.price;
       const cost = num(price) + f.reno;
       add('price', rent() ? '月租' : '預算', f.total, has(price), cost <= f.total + 1e-9,
         rent() ? `${fmt(num(price), 0)} 元` : f.reno ? `含裝潢 ${fmt(cost)} 萬` : `${fmt(cost)} 萬`);
       add('ping', '坪數', f.ping, has(v.ping), num(v.ping) >= Math.floor(num(f.ping) * 10) / 10, `${fmt(num(v.ping))} 坪`);
       add('age', '屋齡', has(w.age), has(v.age), num(v.age) <= num(w.age), `${fmt(num(v.age))} 年`);
-      LAYOUT.forEach(([k, name]) => add(k, name, w[k].length, has(v[k]), v[k] >= Math.min(...w[k]), `${k === 'rooms' && v[k] === 4 ? '4+' : v[k]}`));
+      add('kind', '房型', rent() && w.kind.length, has(v.kind), w.kind.includes(v.kind), v.kind);
+      LAYOUT.filter(([k]) => k === 'balcony' || (wishFull() && visitFull())).forEach(([k, name]) => add(k, name, w[k].length, has(v[k]), v[k] >= Math.min(...w[k]), `${k === 'rooms' && v[k] === 4 ? '4+' : v[k]}`));
       add('floor', '樓層', has(w.floorMin) || has(w.floorMax), has(v.floor),
         (!has(w.floorMin) || num(v.floor) >= num(w.floorMin)) && (!has(w.floorMax) || num(v.floor) <= num(w.floorMax)),
         `${v.floor}${has(v.floors) ? ' / ' + v.floors : ''} 樓`);
@@ -390,18 +413,25 @@
       const prefList = [...w.env, ...w.pref], prefGot = [...met('env'), ...met('pref')];
       const got = met('bonus'), nimby = met('nimby');
       const passed = must.filter(m => m.ok).length;
-      // 基本 60、偏好 30、加分 10；沒有資料的類別不列入，權重依比例分給其他類別
+      const prefNo = prefList.filter(x => v.no.includes(x) && !prefGot.includes(x));
+      const unsure = prefList.filter(x => !prefGot.includes(x) && !prefNo.includes(x));
+      // 基本 60、偏好 30、加分 10；基本與偏好「未確認」算半分，避免少填反而高分
+      // 沒有許願的類別不列入，權重依比例分給其他類別
       let score = null;
+      const total = must.length + pending.length;
       const parts = [
-        [60, must.length ? passed / must.length : null],
-        [30, prefList.length ? prefGot.length / prefList.length : null],
+        [60, total ? (passed + pending.length / 2) / total : null],
+        [30, prefList.length ? (prefGot.length + unsure.length / 2) / prefList.length : null],
         [10, bonusList.length ? got.length / bonusList.length : null]
       ].filter(p => p[1] !== null);
-      if (must.length || prefGot.length || got.length) {
-        const base = parts.reduce((a, [weight, r]) => a + weight * r, 0) / parts.reduce((a, [weight]) => a + weight, 0) * 100;
+      const over = must.some(m => m.id === 'price' && !m.ok);
+      if (must.length || prefGot.length || prefNo.length || got.length || nimby.length) {
+        const base = parts.reduce((a, [weight, r]) => a + weight * r, 0) / (parts.reduce((a, [weight]) => a + weight, 0) || 1) * 100;
         score = Math.max(0, Math.round(base - nimby.length * 10));
+        // 超出預算的物件最高 59 分
+        if (over) score = Math.min(score, 59);
       }
-      return { must, passed, bonusList, checks, done: checks.filter(x => v.check.includes(x)), prefList, prefGot, got, nimby, score, west: v.west, extraGood: [...extra('env'), ...extra('pref'), ...extra('bonus')], extraBad: extra('nimby') };
+      return { must, passed, pending, over, unsure, prefNo, bonusList, checks, done: checks.filter(x => v.check.includes(x)), prefList, prefGot, got, nimby, score, west: v.west, extraGood: [...extra('env'), ...extra('pref'), ...extra('bonus')], extraBad: extra('nimby') };
     }
 
     /* ---------- 繪圖 ---------- */
@@ -438,20 +468,20 @@
       });
       return y + 54;
     }
-    const STAMP = { '近學校': '學', '近公園': '園', '電熱水器': '熱', '同層無馬達噪音': '靜', '插座夠用': '插', '大門會自鎖': '鎖', '公共區整潔': '潔', '好停車': '車', '獨立電表': '表', '獨立洗衣機': '洗', '可申請租補': '補', '可遷戶籍': '籍', '可開伙': '廚', '可養寵物': '寵' };
+    const STAMP = { '近學校': '學', '近公園': '園', '電熱水器': '熱', '同層無馬達噪音': '靜', '預留插座': '插', '台水計費': '水', '台電計費': '電', '大門會自鎖': '鎖', '公共區整潔': '潔', '好停車': '車', '獨立電表': '表', '獨立洗衣機': '洗', '可申請租補': '補', '可遷戶籍': '籍', '可開伙': '廚', '可養寵物': '寵' };
     // 加分章：許願卡是待蓋章的空章，評分卡把拿到的蓋滿
     function stamps(items, got, y) {
-      const per = 5, cell = 920 / per;
+      const per = 6, cell = 920 / per, row = 132;
       items.forEach((label, i) => {
-        const cx = 80 + cell * (i % per) + cell / 2, cy = y + Math.floor(i / per) * 176 + 58;
+        const cx = 80 + cell * (i % per) + cell / 2, cy = y + Math.floor(i / per) * row + 40;
         const on = got && got.includes(label);
-        g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2);
-        g.fillStyle = on ? C.teal : C.tint; g.fill();
-        g.setLineDash(on ? [] : [9, 8]); g.strokeStyle = C.teal; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
-        text(on ? '✓' : STAMP[label] || label.slice(0, 1), cx, cy + 2, on ? 50 : 42, on ? '#fff' : C.teal, 700, 'center');
-        text(label, cx, cy + 84, 24, got && !on ? C.muted : C.ink, 600, 'center', cell - 8);
+        g.beginPath(); g.arc(cx, cy, 38, 0, Math.PI * 2);
+        g.fillStyle = on ? C.tint : C.card; g.fill();
+        g.setLineDash(on ? [] : [7, 7]); g.strokeStyle = on ? C.teal : '#cbd5e1'; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
+        text(on ? '✓' : STAMP[label] || label.slice(0, 1), cx, cy + 2, on ? 36 : 28, on ? C.teal : C.muted, 600, 'center');
+        text(label, cx, cy + 62, 21, on ? C.ink : C.muted, 500, 'center', cell - 6);
       });
-      return y + Math.ceil(items.length / per) * 176;
+      return y + Math.ceil(items.length / per) * row;
     }
 
     // 浮動格局：實線是最少要有的房間，虛線是可有可無
@@ -480,6 +510,16 @@
       return end;
     }
 
+    // 套房含衛浴；只接受雅房時衛浴畫成共用
+    function suite(y) {
+      const shared = S.wish.kind.every(k => k === '雅房');
+      box(85, y, 600, 190, C.tint, 14, C.teal);
+      text(shared ? '雅房' : '套房', 385, y + 96, 34, C.ink, 600, 'center');
+      box(705, y, 290, 190, C.card, 14, shared ? C.muted : C.teal, shared ? [10, 8] : null);
+      text(shared ? '共用衛浴' : '衛浴', 850, y + 96, 28, shared ? C.muted : C.ink, 600, 'center');
+      return y + 190;
+    }
+
     function panel(y, title, draw, note) {
       // 先量高度，再畫底板與內容
       const end = draw(y + 92);
@@ -493,17 +533,19 @@
     function wishCard() {
       const w = S.wish, f = figures(), money = rent() ? '元' : '萬';
       let y = 40;
-      box(40, y, 1000, 300, C.teal, 28);
+      const head = rent() ? 220 : 300;
+      box(40, y, 1000, head, C.teal, 28);
       text(rent() ? '租屋願望' : '購屋願望', 80, y + 58, 32, C.mint, 700);
       const tw = text(f.total ? fmt(f.total) : '—', 76, y + 146, 92, '#fff', 700, 'left', 540);
       text(money + (rent() ? '／月' : ''), 92 + tw, y + 162, 34, '#fff', 600);
-      text(f.ping ? `${fmt(f.ping)} 坪` : '— 坪', 1000, y + 146, 60, '#fff', 700, 'right', 320);
+      text(f.ping ? `${fmt(f.ping)} 坪${rent() ? '以上' : ''}` : '— 坪', 1000, y + 146, 60, '#fff', 700, 'right', 320);
       const line = [f.unit ? `每坪 ${fmt(f.unit, rent() ? 0 : 1)} ${money}` : '', f.inner ? `室內約 ${fmt(f.inner)} 坪` : '', f.reno ? `裝潢 ${fmt(f.reno)} 萬（${fmt(f.ratio, 2)} 成）` : ''].filter(Boolean).join('　·　');
       text(line, 80, y + 244, 28, '#fff', 500, 'left', 920);
-      y += 320;
+      y += head + 20;
 
-      const title = LAYOUT.slice(0, 3).map(([k, n]) => w[k].length ? `${span(w[k], k)} ${n}` : '').filter(Boolean).join(' ');
-      y = panel(y, title || '格局不限', plan, '虛線＝可有可無');
+      const rooms = wishFull() ? LAYOUT.slice(0, 3).map(([k, n]) => w[k].length ? `${span(w[k], k)} ${n}` : '').filter(Boolean).join(' ') : '';
+      const title = [rent() ? w.kind.join('／') : '', rooms].filter(Boolean).join('　');
+      y = panel(y, title || '格局不限', wishFull() ? plan : suite, wishFull() ? '虛線＝可有可無' : '');
 
       const facts = [
         has(w.age) && `屋齡 ${w.age} 年內`,
@@ -525,16 +567,30 @@
     function scoreCard() {
       const r = judge(), v = S.visit;
       let y = 40;
-      box(40, y, 1000, 420, C.card, 28);
-      text(v.name || '未命名物件', 540, y + 60, 36, C.ink, 700, 'center', 900);
-      const cx = 540, cy = y + 250, color = r.score === null ? C.muted : r.score >= 80 ? C.good : r.score >= 60 ? C.amber : C.bad;
-      g.lineCap = 'round'; g.lineWidth = 22;
-      g.beginPath(); g.arc(cx, cy, 130, 0, Math.PI * 2); g.strokeStyle = C.line; g.stroke();
-      if (r.score) { g.beginPath(); g.arc(cx, cy, 130, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r.score / 100); g.strokeStyle = color; g.stroke(); }
+      const open = r.pending.length + r.unsure.length;
+      const flags = r.score === null ? [] : [
+        r.over && [rent() ? '超出月租上限' : '超出預算', C.bad],
+        open && [`暫定分數・${open} 項未確認`, C.muted]
+      ].filter(Boolean);
+      box(40, y, 1000, 300, C.card, 28);
+      // 標題最多兩行，和下方狀態一起垂直置中
+      g.font = `700 46px ${FONT}`;
+      const lines = [''];
+      for (const ch of v.name || '未命名物件') {
+        const i = lines.length - 1;
+        if (g.measureText(lines[i] + ch).width > 600 && i < 1) lines.push(ch); else lines[i] += ch;
+      }
+      let ty = y + 150 - (lines.length * 60 + flags.length * 46) / 2 + 30;
+      lines.forEach(line => { text(line, 80, ty, 46, C.ink, 700, 'left', 600); ty += 60; });
+      flags.forEach(([label, color]) => { text(label, 80, ty + 4, 28, color, 700, 'left', 600); ty += 46; });
+      const cx = 870, cy = y + 150, color = r.score === null ? C.muted : r.score >= 80 ? C.good : r.score >= 60 ? C.amber : C.bad;
+      g.lineCap = 'round'; g.lineWidth = 18;
+      g.beginPath(); g.arc(cx, cy, 108, 0, Math.PI * 2); g.strokeStyle = C.line; g.stroke();
+      if (r.score) { g.beginPath(); g.arc(cx, cy, 108, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r.score / 100); g.strokeStyle = color; g.stroke(); }
       g.lineCap = 'butt';
-      text(r.score === null ? '—' : r.score, cx, cy - 8, 100, color, 700, 'center');
-      text('符合度', cx, cy + 62, 26, C.muted, 500, 'center');
-      y += 440;
+      text(r.score === null ? '—' : r.score, cx, cy - 10, 82, color, 700, 'center');
+      text('符合度', cx, cy + 50, 24, C.muted, 500, 'center');
+      y += 320;
 
       if (r.must.length) y = panel(y, '基本條件', top => {
         r.must.forEach((m, i) => {
@@ -544,13 +600,14 @@
           text(m.shown, x + 420, yy, 28, m.ok ? C.ink : C.bad, 700, 'right', 260);
         });
         return top + Math.ceil(r.must.length / 2) * 58 - 10;
-      }, `${r.passed} / ${r.must.length}`);
+      }, `${r.passed} / ${r.must.length}${r.pending.length ? `・未填 ${r.pending.length}` : ''}`);
 
       if (r.prefList.length) y = panel(y, '偏好', top => {
         r.prefList.forEach((label, i) => {
-          const x = 80 + (i % 3) * 313, yy = top + Math.floor(i / 3) * 58 + 16, ok = r.prefGot.includes(label);
-          text(ok ? '✓' : '—', x, yy, 32, ok ? C.good : C.muted, 700);
-          text(label, x + 48, yy, 28, ok ? C.ink : C.muted, ok ? 700 : 500, 'left', 250);
+          const x = 80 + (i % 3) * 313, yy = top + Math.floor(i / 3) * 58 + 16;
+          const ok = r.prefGot.includes(label), no = r.prefNo.includes(label);
+          text(ok ? '✓' : no ? '✕' : '？', x, yy, 32, ok ? C.good : no ? C.bad : C.muted, 700);
+          text(label, x + 48, yy, 28, ok ? C.ink : no ? C.bad : C.muted, ok || no ? 700 : 500, 'left', 250);
         });
         return top + Math.ceil(r.prefList.length / 3) * 58 - 10;
       }, `${r.prefGot.length} / ${r.prefList.length}`);
@@ -592,9 +649,14 @@
       document.querySelectorAll('[data-view-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewOpt === view)));
       document.querySelectorAll('[data-chips]').forEach(box => {
         const path = box.dataset.chips, current = read(path);
-        [...box.children].forEach(b => {
+        box.querySelectorAll('button').forEach(b => {
           const value = typeof OPTIONS[path.split('.').pop()][0][0] === 'number' ? Number(b.value) : b.value;
           b.setAttribute('aria-pressed', String(Array.isArray(current) ? current.includes(value) : current === value));
+          if (box.hasAttribute('data-tri')) {
+            const failed = S.visit.no.includes(b.value);
+            b.classList.toggle('is-no', failed);
+            b.setAttribute('aria-label', `${b.value}：${failed ? '不符' : current.includes(b.value) ? '符合' : '未確認'}`);
+          }
           const [side, key] = path.split('.');
           if (key === 'bonus') b.hidden = !rent() && RENT_ONLY.includes(b.value);
           if (key === 'check') b.hidden = !CHECKS[S.type].includes(b.value);
@@ -603,11 +665,19 @@
           }
         });
       });
-      document.querySelectorAll('[data-chips^="visit."]').forEach(el => el.parentElement.classList.contains('block') && (el.parentElement.hidden = [...el.children].every(b => b.hidden)));
+      document.querySelectorAll('[data-chips^="visit."]').forEach(el => el.parentElement.classList.contains('block') && (el.parentElement.hidden = [...el.querySelectorAll('button')].every(b => b.hidden)));
+      // 分組內沒有可選項目時，標題一起藏起來
+      document.querySelectorAll('.grp').forEach(title => {
+        let el = title.nextElementSibling, any = false;
+        while (el && el.tagName === 'BUTTON') { any ||= !el.hidden; el = el.nextElementSibling; }
+        title.hidden = !any;
+      });
       const r = judge(), extras = r.extraGood.length + r.extraBad.length;
       $('extraCount').textContent = extras ? `已記 ${extras} 項` : '';
-      const f = figures(), money = rent() ? '元' : '萬';
-      $('calc').textContent = [f.ratio ? `裝潢占 ${fmt(f.ratio, 2)} 成` : '', f.ping ? `權狀約 ${fmt(f.ping)} 坪` : '填入總價與單價後換算坪數'].filter(Boolean).join(' · ');
+      [['wish', wishFull()], ['visit', visitFull()]].forEach(([side, full]) => ['rooms', 'halls', 'baths'].forEach(k =>
+        document.querySelector(`[data-chips="${side}.${k}"]`).closest('.row').hidden = !full));
+      const f = figures();
+      $('calc').textContent = [f.ratio ? `裝潢占 ${fmt(f.ratio, 2)} 成` : '', rent() ? '' : f.ping ? `權狀約 ${fmt(f.ping)} 坪` : '填入總價與單價後換算坪數'].filter(Boolean).join(' · ');
       $('walk').textContent = num(S.wish.mrt) ? `步行約 ${Math.ceil(num(S.wish.mrt) / WALK)} 分鐘` : '';
       const results = judge().must;
       document.querySelectorAll('[data-judge]').forEach(el => {
@@ -625,15 +695,29 @@
     document.querySelectorAll('[data-chips]').forEach(box => {
       const path = box.dataset.chips, key = path.split('.').pop();
       OPTIONS[key].forEach(option => {
+        const group = key === 'bonus' && BONUS_GROUPS.find(g => g[1][0] === option);
+        if (group) {
+          const title = document.createElement('span');
+          title.className = 'grp'; title.textContent = group[0];
+          box.appendChild(title);
+        }
         const [value, label] = Array.isArray(option) ? option : [option, option];
         const b = document.createElement('button');
         b.type = 'button'; b.value = value; b.textContent = label;
         b.onclick = () => {
           const current = read(path);
+          if (box.hasAttribute('data-tri')) {
+            const v = S.visit;
+            if (current.includes(value)) { write(path, current.filter(x => x !== value)); v.no = [...v.no, value]; }
+            else if (v.no.includes(value)) v.no = v.no.filter(x => x !== value);
+            else write(path, [...current, value]);
+            return render();
+          }
           if (box.dataset.mode === 'single') write(path, path !== 'type' && current === value ? '' : value);
           else write(path, current.includes(value) ? current.filter(x => x !== value) : [...current, value]);
           render();
         };
+        if (LAYOUT.some(l => l[0] === key)) { box.classList.add('aligned'); b.style.gridColumn = value + 1; }
         box.appendChild(b);
       });
     });
@@ -691,7 +775,7 @@
         const pick = (list, names) => list.filter(x => names.includes(x));
         if (all.includes('非大馬路旁')) all.push('靜巷');
         if (all.includes('採光窗景')) all.push('採光', '窗景');
-        const renamed = { '採光': '白天免開燈', '通風': '有對流窗', '隔音': '關窗安靜', '防水工程': '無壁癌水痕', '水壓穩定': '水壓夠強' };
+        const renamed = { '採光': '白天免開燈', '通風': '有對流窗', '隔音': '關窗安靜', '防水工程': '無壁癌水痕', '水壓穩定': '水壓夠強', '插座夠用': '預留插座' };
         const unique = [...new Set(all.map(x => renamed[x] || x))];
         o.env = pick(unique, ENV); o.pref = pick(unique, PREF); o.bonus = pick(unique, BONUS);
       });
