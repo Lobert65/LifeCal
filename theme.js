@@ -33,15 +33,24 @@
 
   const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+  function getSystemMode() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
   function resolveMode(setting) {
     if (setting === 'light' || setting === 'dark') return setting;
-    return darkQuery && darkQuery.matches ? 'dark' : 'light';
+    return getSystemMode();
   }
 
   function applyMode(setting) {
     const currentSetting = setting || readSavedSetting();
     const mode = resolveMode(currentSetting);
     document.documentElement.dataset.mode = mode;
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', mode === 'light' ? '#f4f6f9' : '#08090a');
+    }
 
     const btn = document.getElementById('theme');
     if (btn) {
@@ -80,6 +89,10 @@
 
   window.addEventListener('pageshow', function () {
     applyMode();
+  });
+
+  window.addEventListener('focus', function () {
+    if (readSavedSetting() === 'system') applyMode('system');
   });
 
   // 主畫面 App 在背景時切換系統主題，回到前景時重新套用

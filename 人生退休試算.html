@@ -243,24 +243,81 @@
 
     .label { color: var(--muted); font-weight: 500; font-size: 0.88rem; }
     .label small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--muted); }
-    .field { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
-    .field input[type="number"] {
-      flex: 1;
-      width: 100%;
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    .compact-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       min-width: 0;
-      height: 38px;
-      padding: 0 10px;
-      font: 600 1rem var(--font);
-      text-align: center;
-      color: var(--fg);
+    }
+    .compact-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .compact-field {
+      display: flex;
+      align-items: center;
+      height: 36px;
       background: var(--raise);
       border: 1px solid var(--line);
       border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .compact-field:focus-within {
+      border-color: var(--accent-solid);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .compact-field input[type="number"] {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      padding: 0 2px 0 4px;
+      font: 600 0.94rem var(--font);
+      text-align: center;
+      color: var(--fg);
+      background: transparent;
+      border: 0;
       -moz-appearance: textfield;
       appearance: textfield;
     }
-    .field input[type="number"]:focus { outline: none; border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
-    .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .compact-field input[type="number"]:focus { outline: none; }
+    .compact-field input::-webkit-inner-spin-button,
+    .compact-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .c-unit {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding-right: 4px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .c-step {
+      flex: none;
+      width: 28px;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1;
+      touch-action: manipulation;
+      user-select: none;
+      cursor: pointer;
+    }
+    .c-step:hover { background: var(--hover); color: var(--fg); border-color: transparent; }
 
     button {
       font: 500 0.84rem var(--font);
@@ -275,7 +332,6 @@
     button:hover { border-color: var(--muted); }
     button[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #ffffff; }
 
-    .step { flex: none; width: 38px; height: 38px; font-size: 1.15rem; color: var(--muted); touch-action: manipulation; user-select: none; }
     .opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
     .opts button { height: 36px; padding: 0; }
 
@@ -520,10 +576,11 @@
     }
 
     for (const g in F) {
+      $(g).classList.add("fields-grid");
       for (const [k, label, d, u, step, min, max = 1e6] of F[g]) {
         const el = document.createElement("div");
-        el.className = "row";
-        el.innerHTML = `<label class="label" for="${k}">${label}<small>${u}</small></label><div class="field"><button type="button" class="step interactive-btn" aria-label="${label}減少">‹</button><input type="number" id="${k}" inputmode="decimal" step="any"><button type="button" class="step interactive-btn" aria-label="${label}增加">›</button></div>`;
+        el.className = "compact-row";
+        el.innerHTML = `<label class="compact-label" for="${k}">${label}</label><div class="compact-field"><button type="button" class="c-step interactive-btn" aria-label="${label}減少">‹</button><input type="number" id="${k}" inputmode="decimal" step="any"><span class="c-unit">${u}</span><button type="button" class="c-step interactive-btn" aria-label="${label}增加">›</button></div>`;
         $(g).append(el);
         const inp = el.querySelector("input"), [minus, plus] = el.querySelectorAll("button");
         inp.value = S.v?.[k] ?? d;

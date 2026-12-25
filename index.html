@@ -469,7 +469,7 @@
     </div>
     <div class="setting-group">
       <span class="setting-label">外觀主題</span>
-      <p class="setting-desc">深淺色模式，設定後套用至所有頁面</p>
+      <p class="setting-desc" id="themeDesc">深淺色模式，設定後套用至所有頁面</p>
       <div class="seg-control" role="group" aria-label="外觀主題">
         <button type="button" class="seg-btn interactive-btn" data-theme-opt="system" aria-pressed="false">跟隨系統</button>
         <button type="button" class="seg-btn interactive-btn" data-theme-opt="light" aria-pressed="false">☀ 淺色</button>
@@ -573,9 +573,17 @@
 
     function syncThemeButtons() {
       const current = window.LifeCalTheme ? window.LifeCalTheme.getSetting() : "system";
+      const resolved = window.LifeCalTheme ? window.LifeCalTheme.getResolvedMode() : "dark";
       themeOptBtns.forEach(b => {
         b.setAttribute("aria-pressed", String(b.dataset.themeOpt === current));
       });
+      const desc = document.getElementById("themeDesc");
+      if (desc) {
+        const modeText = resolved === "light" ? "淺色模式" : "深色模式";
+        desc.textContent = current === "system"
+          ? `目前跟隨系統（偵測為${modeText}），套用至所有頁面`
+          : `已固定為${modeText}，套用至所有頁面`;
+      }
     }
 
     syncThemeButtons();
