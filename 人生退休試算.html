@@ -1,72 +1,264 @@
 <!doctype html>
-<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>人生退休試算</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
-<style>
-:root{color-scheme:dark;--bg:#08090a;--panel:#101113;--raise:#18191d;--fg:#f7f8f8;--mut:#8a8f98;--line:#222429;--acc:#5e6ad2;--acct:#9aa2f0;--warn:#f2c94c}
-:root[data-mode=light]{color-scheme:light;--bg:#f7f8f9;--panel:#fff;--raise:#f1f2f4;--fg:#16171a;--mut:#656a73;--line:#e6e7eb;--acct:#4a55bd;--warn:#8f6400}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-main{max-width:520px;margin:auto;padding:20px 16px 40px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}h2{font-size:13px;font-weight:600;margin:0 0 8px}p{margin:4px 0}
-.mut{color:var(--mut);font-size:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px}
-.big{font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1.2}.big small{font-size:13px;font-weight:400;color:var(--mut);margin-left:4px}
-.teal{color:var(--mut)}.warn{color:var(--warn);font-size:12px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hero .two>div{border-top:1px solid var(--line);padding-top:8px}.two b{font-size:16px;font-weight:600;display:block}
-.f{min-width:0;font-size:12px;color:var(--mut)}
-.st{display:flex;gap:4px;align-items:center;margin-top:2px}
-.st button{width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--fg);font-size:18px;cursor:pointer;touch-action:manipulation}
-.st input{flex:1;width:100%;min-width:0;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--fg);font:500 15px Inter,system-ui;text-align:center;padding:0 2px}
-.st em{font-style:normal;font-size:11px;order:1;width:14px;text-align:center}.st button:last-child{order:2}
-.seg{display:flex;gap:6px;margin-bottom:8px}
-.seg button,#reset,#theme{flex:1;height:34px;border:1px solid var(--line);background:var(--raise);color:var(--fg);border-radius:6px;font:500 12px Inter,"Noto Sans TC",system-ui;cursor:pointer}
-#theme{flex:none;padding:0 10px}
-button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
-button:focus-visible,input:focus-visible,summary:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+<html lang="zh-Hant-TW">
+<head>
+  <script src="theme.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>人生退休試算</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b6e8f" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="人生計算器" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #08090a;
+  --card: #101113;
+  --raise: #18191d;
+  --hover: #1f2228;
+  --fg: #eef0f2;
+  --fg-body: #cbd5e1;
+  --muted: #8a8f98;
+  --line: #222429;
+  --line-strong: #32363f;
+  --accent: #2dd4bf;
+  --accent-solid: #0f766e;
+  --accent-mid: #0d9488;
+  --accent-tint: rgba(20, 184, 166, 0.1);
+  --accent-tint-border: rgba(20, 184, 166, 0.35);
+  --accent-glow: rgba(20, 184, 166, 0.28);
+  --score-jump: #f59e0b;
+  --track-rest: #2a2d34;
+  --good: #4cb782;
+  --warn: #f2c94c;
+  --bad: #eb5757;
+  --bad-glow: rgba(235, 87, 87, 0.25);
+  --hero-bg: linear-gradient(135deg, #13161d 0%, #1a1e27 100%);
+  --radar-bg: #15171c;
+  --radar-stroke: #2e323b;
+  --radar-fill: rgba(45, 212, 191, 0.2);
+  --radius: 16px;
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.32), 0 4px 10px -4px rgba(0, 0, 0, 0.22);
+  --font: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --raise: #f8fafc;
+  --hover: #f1f5f9;
+  --fg: #0f172a;
+  --fg-body: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --accent: #0f766e;
+  --accent-solid: #0f766e;
+  --accent-mid: #14b8a6;
+  --accent-tint: #f0fdfa;
+  --accent-tint-border: #99f6e4;
+  --accent-glow: rgba(15, 118, 110, 0.22);
+  --score-jump: #d97706;
+  --track-rest: #cbd5e1;
+  --good: #1e7f52;
+  --warn: #8f6400;
+  --bad: #c43535;
+  --bad-glow: rgba(220, 38, 38, 0.2);
+  --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  --radar-bg: #f8fafc;
+  --radar-stroke: #cbd5e1;
+  --radar-fill: rgba(15, 118, 110, 0.18);
+  --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.55 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  min-height: 100vh;
+}
+
+* { margin: 0; padding: 0; }
+[hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+body {
+  padding: calc(20px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+
+main { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+header .back { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; flex-shrink: 0; }
+header .back:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+
+.theme-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 500 0.78rem var(--font); white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+.theme-btn:hover { background: var(--raise); color: var(--fg); border-color: var(--muted); }
+
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; min-width: 0; }
+
+.row { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; padding: 9px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; padding-top: 4px; }
+.row
+
+.label { color: var(--muted); font-weight: 500; font-size: 0.88rem; }
+.label small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--muted); }
+.field { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.field input[type="number"] { flex: 1; width: 100%; min-width: 0; height: 38px; padding: 0 10px; font: 600 1rem var(--font); text-align: center; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; -moz-appearance: textfield; appearance: textfield; }
+.field input[type="number"]:focus { outline: none; border-color: var(--accent-solid); box-shadow: 0 0 0 3px var(--accent-glow); }
+.field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+button { font: 500 0.84rem var(--font); height: 34px; padding: 0 10px; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #ffffff; }
+
+.step { flex: none; width: 38px; height: 38px; font-size: 1.15rem; color: var(--muted); touch-action: manipulation; user-select: none; }
+.opts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.opts button { height: 36px; padding: 0; }
+
+
+
+.key { text-align: right; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--accent); }
+#ratioRow .key { color: var(--fg); }
+.key small, .sub { grid-column: 1 / -1; margin: -4px 0 0; text-align: right; font-size: 0.76rem; color: var(--muted); }
+.sub.left { text-align: left; margin: 0; padding: 0 0 10px; }
+#targetNote { text-align: left; margin: 0; padding-bottom: 10px; }
+#clear { display: block; margin: 0 0 6px; }
+
+.sub{text-align:left;grid-column:1/-1;font-size:.76rem;color:var(--muted);margin:4px 0 0}
+.opts{margin-bottom:6px}
+.key{font-size:1.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--accent);text-align:left}
+.key small{font-size:.76rem;font-weight:500;color:var(--muted);margin-left:4px}
+.warn{color:var(--warn);font-size:.8rem;font-weight:600;margin-top:6px}
+.warn:empty{display:none}
+section>.sub:first-of-type{margin-top:0}
+.list{margin:10px 0 0;border-top:1px solid var(--line);padding:4px 0}
+.list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0}
+.list dt{color:var(--muted);font-weight:500;font-size:.86rem}
+.list dd{margin:0;font-size:1rem;font-weight:600;color:var(--fg);text-align:right}
+.field input{flex:1;width:100%;min-width:0;height:38px;padding:0 10px;font:600 1rem var(--font);text-align:center;color:var(--fg);background:var(--raise);border:1px solid var(--line);border-radius:10px}
+.field input:focus{outline:none;border-color:var(--accent-solid);box-shadow:0 0 0 3px var(--accent-glow)}
+.row{grid-template-columns:104px minmax(0,1fr)}
+h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.98rem;font-weight:700;padding-bottom:6px}
+h2 span{font-size:.76rem;font-weight:500;color:var(--muted)}
+.row:first-child{border-top:0}
 table{width:100%;border-collapse:collapse}
-td,th{padding:9px 4px;border-top:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
-th{color:var(--mut);font-weight:400;font-size:12px;border:0}tbody tr{cursor:pointer}tr.on td{color:var(--acct);font-weight:600}
-.risk{display:flex;gap:10px;align-items:start;border-top:1px solid var(--line);padding:9px 0}
-.risk input{width:18px;height:18px;accent-color:var(--acc);flex:none;margin:2px 0}.risk label{flex:1;min-width:0}.risk b{font-weight:600;font-size:12px;color:var(--acct);white-space:nowrap}
-summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:10px}
-svg{width:100%;height:auto;display:block;margin:8px 0}svg text{fill:var(--mut);font-size:11px}
-#reset{width:100%;margin-top:10px}
-</style>
-<main>
-<header><h1>人生退休試算</h1><button type="button" id="theme"></button></header>
-<p class="mut">比較買房或租屋、生或不生，到預期壽命剛好花完。預填的都是範例，請改成你的數字。金額單位是萬。</p>
+th,td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;font-size:.86rem}
+th{color:var(--muted);font-weight:500;font-size:.76rem;border-top:0}
+td:first-child,th:first-child{text-align:left}
+tbody tr{cursor:pointer;color:var(--fg-body)}
+tbody tr.on td{color:var(--accent);font-weight:700}
+.risk{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.risk input{width:18px;height:18px;accent-color:var(--accent-solid);flex:none;margin:2px 0}
+.risk label{flex:1;min-width:0;font-size:.88rem}
+.risk label .m{display:block;font-size:.74rem;color:var(--muted)}
+.risk b{font-size:.84rem;font-weight:600;color:var(--fg);white-space:nowrap}
+details{font-size:.86rem}
+summary{cursor:pointer;font-weight:700;font-size:.98rem;padding:2px 0}
+details[open] summary{margin-bottom:8px}
+.sub-sum{margin:8px 0 0}
+svg#chart{width:100%;height:auto;display:block;margin:10px 0 4px}
+svg#chart text{fill:var(--muted);font-size:11px}
+#reset{justify-self:center;grid-column:1/-1;color:var(--muted)}
+.bar{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;background:var(--card);border-top:1px solid var(--line-strong);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.bar span{display:block;font-size:.7rem;color:var(--muted)}
+.bar b{font-size:1rem;white-space:nowrap}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+html{scroll-padding-bottom:80px}
 
-<section class="card hero" aria-live="polite">
-<p class="teal" id="hl"></p><div class="big" id="target"></div><p class="mut" id="today"></p>
-<svg id="chart" viewBox="0 0 340 180" role="img" aria-label="資產累積與花用曲線"></svg>
-<div class="two" id="stats"></div>
-<p class="mut">「每月要拿出」包含存錢、房租或房貸、小孩和孝親費，不含你自己的日常花費。圖與金額含通膨。</p>
-<p class="warn" id="warn"></p>
-</section>
+@media (orientation: landscape) and (min-width: 640px) {
+  main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  header, footer { grid-column: 1 / -1; }
+}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title">
+        <a href="index.html" class="back" aria-label="返回首頁"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></a>
+        <img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px;border-radius:6px;flex-shrink:0" />
+        <h1>人生退休試算</h1>
+      </div>
+      <button type="button" id="theme" class="theme-btn"></button>
+    </header>
 
-<section class="card"><h2>選一種人生</h2>
-<div class="seg" id="sh"><button data-v="0">租房</button><button data-v="1">買房</button></div>
-<div class="seg" id="sk"><button data-v="0">不生小孩</button><button data-v="1">生小孩</button></div>
-<table><thead><tr><th>四種比較</th><th>退休要存</th><th>每月要拿出</th></tr></thead><tbody id="cmp"></tbody></table><p class="mut" id="left"></p></section>
+    <div class="col">
+      <section aria-label="人生選擇">
+        <h2>選一種人生</h2>
+        <div class="opts" id="sh" role="group" aria-label="租房或買房"><button type="button" data-v="0">租房</button><button type="button" data-v="1">買房</button></div>
+        <div class="opts" id="sk" role="group" aria-label="是否生小孩"><button type="button" data-v="0">不生小孩</button><button type="button" data-v="1">生小孩</button></div>
+      </section>
+      <section aria-label="基本資料"><h2>基本資料<span>金額單位：萬</span></h2><div id="base"></div></section>
+      <section aria-label="日常花費"><h2>每月日常花費</h2><p class="sub">今天物價，不含房租、房貸和小孩。</p><div id="live"></div><p class="sub" id="sum"></p></section>
+      <section aria-label="房子"><h2>房子</h2><p class="sub">租屋看房租；買房看其他欄位。</p><div id="house"></div></section>
+      <section aria-label="小孩"><h2>小孩</h2><p class="sub">每個小孩的費用，今天物價。預設值是粗估。</p><div id="kid"></div></section>
+    </div>
 
-<section class="card"><h2>基本資料</h2><div class="two" id="base"></div></section>
-<section class="card"><h2>每月日常花費</h2><p class="mut">今天物價，不含房租、房貸和小孩。</p><div class="two" id="live"></div><p class="mut" id="sum"></p></section>
-<section class="card"><h2>房子</h2><p class="mut">租屋看房租；買房看其他欄位。</p><div class="two" id="house"></div></section>
-<section class="card"><h2>小孩</h2><p class="mut">每個小孩的費用，今天物價。預設值是粗估。</p><div class="two" id="kid"></div></section>
+    <div class="col">
+      <section aria-label="退休結果" aria-live="polite">
+        <h2>退休要存多少</h2>
+        <p class="sub" id="hl" style="margin:0"></p>
+        <div class="key" id="target"></div>
+        <p class="sub" id="today"></p>
+        <svg id="chart" viewBox="0 0 340 180" role="img" aria-label="資產累積與花用曲線"></svg>
+        <dl class="list" id="stats"></dl>
+        <p class="sub">「每月要拿出」包含存錢、房租或房貸、小孩和孝親費，不含你自己的日常花費。圖與金額含通膨。</p>
+        <p class="warn" id="warn"></p>
+      </section>
+      <section aria-label="四種比較">
+        <h2>四種人生比較</h2>
+        <table><thead><tr><th>點選切換</th><th>退休要存</th><th>每月要拿出</th></tr></thead><tbody id="cmp"></tbody></table>
+        <p class="sub" id="left"></p>
+      </section>
+      <section aria-label="盲點">
+        <h2>網友常提的盲點</h2>
+        <p class="sub" style="margin:0 0 6px">打勾就納入計算，右邊是「每月要拿出」增加多少。</p>
+        <div id="risks"></div>
+        <details style="margin-top:8px"><summary>調整盲點的金額</summary><div id="rk"></div></details>
+      </section>
+      <section aria-label="假設">
+        <details><summary>投資與通膨假設</summary><div id="rate"></div></details>
+      </section>
+    </div>
 
-<section class="card"><h2>網友常提的盲點</h2><p class="mut">打勾就納入計算，右邊是「每月要拿出」增加多少。</p><div id="risks"></div>
-<details style="margin-top:12px"><summary>調整盲點的金額</summary><div class="two" id="rk"></div></details></section>
-
-<details class="card"><summary>投資與通膨假設</summary><div class="two" id="rate"></div></details>
-<details class="card"><summary>算法與限制</summary>
-<p class="mut">退休金是退休後所有支出扣掉退休收入的現值，每月月初提領。退休前假設每月拿出固定金額，付完房子、小孩等支出後，剩下的投入投資（不夠時從資產扣）。房貸為本息平均攤還，月付金固定；房租、生活費隨通膨上漲。買房的房子不賣，最後留作遺產。</p>
-<p class="mut">未考慮寬限期、房貸補貼、節稅、育兒津貼與薪資成長。房貸利率預設值取自 2026 年 11 月五大銀行新承做房貸平均 2.357%。僅為試算，不是投資建議。</p></details>
-<button id="reset">還原範例數字</button>
-</main>
-<script>
+    <footer>退休金是退休後所有支出扣掉退休收入的現值，每月月初提領。退休前假設每月拿出固定金額，付完房子、小孩等支出後，剩下的投入投資（不夠時從資產扣）。房貸為本息平均攤還，月付金固定；房租、生活費隨通膨上漲。買房的房子不賣，最後留作遺產。未考慮寬限期、房貸補貼、節稅、育兒津貼與薪資成長。房貸利率預設值取自 2026 年 11 月五大銀行新承做房貸平均 2.357%。僅為試算，不是投資建議。預設數字僅為範例，請改成你的數字。</footer>
+    <button type="button" id="reset">恢復預設值</button>
+  </main>
+  <nav class="bar" aria-label="目前結果">
+    <div><span>退休要存</span><b id="bT"></b></div>
+    <div><span>每月要拿出</span><b id="bB"></b></div>
+    <div><span>現有資產到時</span><b id="bH"></b></div>
+  </nav>
+  <script>
 // [key, label, default, unit, step, min, max]
 const F={
 base:[["age","現在年齡",35,"歲",1,18,90],["ret","退休年齡",55,"歲",1,19,100],["end","預期壽命",85,"歲",1,20,120],["income","退休後月收入",0,"萬",.5,0],["bank","銀行存款",50,"萬",10,0],["inv","投資金額",50,"萬",10,0]],
@@ -79,16 +271,21 @@ const RISKS=[["care","長照與失能","人生最後幾年的看護費"],["par",
 const $=id=>document.getElementById(id),KEY="life-retire-v1";
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let sel={h:S.h||0,k:S.k||0,on:S.on||{}};
+function hold(b,go){let w,r;const stop=()=>{clearTimeout(w);clearInterval(r)};
+ b.addEventListener("pointerdown",e=>{if(e.button)return;stop();go();w=setTimeout(()=>r=setInterval(go,80),450)});
+ ["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,stop));
+ b.addEventListener("click",e=>{if(e.detail===0)go()})}
 for(const g in F)for(const[k,label,d,u,step,min,max=1e6]of F[g]){
- const el=document.createElement("div");el.className="f";
- el.innerHTML=`<label for="${k}">${label}</label><div class="st"><button type="button" aria-label="${label}減少">−</button><input id="${k}" inputmode="decimal"><em>${u}</em><button type="button" aria-label="${label}增加">＋</button></div>`;
+ const el=document.createElement("div");el.className="row";
+ el.innerHTML=`<label class="label" for="${k}">${label}<small>${u}</small></label><div class="field"><button type="button" class="step" aria-label="${label}減少">‹</button><input id="${k}" inputmode="decimal"><button type="button" class="step" aria-label="${label}增加">›</button></div>`;
  $(g).append(el);const inp=el.querySelector("input"),[minus,plus]=el.querySelectorAll("button");
  inp.value=S.v?.[k]??d;
  const bump=s=>{const x=(parseFloat(inp.value)||0)+s*step;inp.value=+Math.min(max,Math.max(min,x)).toFixed(2);run()};
- minus.onclick=()=>bump(-1);plus.onclick=()=>bump(1);
+ hold(minus,()=>bump(-1));hold(plus,()=>bump(1));
+ inp.onfocus=()=>inp.select();
  inp.oninput=run;inp.onchange=()=>{inp.value=Math.min(max,Math.max(min,parseFloat(inp.value)||0));run()};}
 for(const[k,name,desc]of RISKS){const d=document.createElement("div");d.className="risk";
- d.innerHTML=`<input type="checkbox" id="on_${k}"><label for="on_${k}">${name}<br><span class="mut">${desc}</span></label><b id="d_${k}"></b>`;$("risks").append(d);
+ d.innerHTML=`<input type="checkbox" id="on_${k}"><label for="on_${k}">${name}<span class="m">${desc}</span></label><b id="d_${k}"></b>`;$("risks").append(d);
  const c=d.querySelector("input");c.checked=!!sel.on[k];c.onchange=()=>{sel.on[k]=c.checked;run()}}
 function values(){const v={};for(const g in F)for(const[k,,,,,min,max=1e6]of F[g])v[k]=Math.min(max,Math.max(min,parseFloat($(k).value)||0));
  for(const k of["age","ret","end","buy","term","birth","gap","n","carey","pary","bigy","more"])v[k]=Math.round(v[k]);return v}
@@ -121,7 +318,7 @@ function draw(v,c){
  const X=x=>46+(x-v.age)/(c.end-v.age)*282,Y=y=>156-(y-lo)/(hi-lo)*140;let s="";
  for(let y=lo;y<=hi+step/2;y+=step)s+=`<line x1="46" x2="328" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="42" y="${Y(y)+4}" text-anchor="end">${num(y)}</text>`;
  const d=c.pts.map((p,i)=>(i?"L":"M")+X(p[0])+" "+Y(p[1])).join("");
- s+=`<path d="${d}L${X(c.end)} ${Y(0)}L${X(v.age)} ${Y(0)}Z" fill="var(--acc)" fill-opacity=".18"/><path d="${d}" fill="none" stroke="var(--acct)" stroke-width="2"/><circle cx="${X(v.ret)}" cy="${Y(c.atRet)}" r="4" fill="var(--acct)"/>`;
+ s+=`<path d="${d}L${X(c.end)} ${Y(0)}L${X(v.age)} ${Y(0)}Z" fill="var(--accent-solid)" fill-opacity=".18"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="${X(v.ret)}" cy="${Y(c.atRet)}" r="4" fill="var(--accent)"/>`;
  for(const[x,an]of[[v.age,"start"],[v.ret,"middle"],[c.end,"end"]])s+=`<text x="${X(x)}" y="174" text-anchor="${an}">${x}歲</text>`;
  $("chart").innerHTML=s}
 function run(){
@@ -129,10 +326,11 @@ function run(){
  try{localStorage.setItem(KEY,JSON.stringify({v:raw,...sel}))}catch(e){}
  for(const[id,key]of[["sh","h"],["sk","k"]])for(const b of $(id).children)b.setAttribute("aria-pressed",+b.dataset.v===sel[key]);
  $("sum").textContent="合計每月 "+num(living(v),2)+" 萬";
- if(!(v.ret>v.age&&v.end>v.ret)){$("hl").textContent="請確認年齡：現在年齡 < 退休年齡 < 預期壽命";$("target").textContent="—";$("today").textContent=$("warn").textContent="";for(const i of["chart","stats","cmp"])$(i).innerHTML="";for(const[k]of RISKS)$("d_"+k).textContent="";return}
+ if(!(v.ret>v.age&&v.end>v.ret)){$("hl").textContent="請確認：現在年齡 < 退休年齡 < 預期壽命";$("target").textContent="—";$("bT").textContent=$("bB").textContent=$("bH").textContent="—";$("today").textContent=$("warn").textContent="";for(const i of["chart","stats","cmp"])$(i).innerHTML="";for(const[k]of RISKS)$("d_"+k).textContent="";return}
  const c=sim(v,sel.h,sel.k,sel.on);
  $("hl").textContent=`${v.ret} 歲時要存到`;$("target").innerHTML=num(c.T)+"<small>萬</small>";$("today").textContent="約等於今天的 "+num(c.today)+" 萬";
- $("stats").innerHTML=[["每月要拿出",num(c.B,2)+" 萬"],["其中本月固定支出",num(c.first,2)+" 萬"],["現有資產到時約",num(c.have)+" 萬"],[sel.h?"最後留下房子約":"最後留下",sel.h?num(c.house)+" 萬":"0"]].map(([a,b])=>`<div><span class="mut">${a}</span><b>${b}</b></div>`).join("");
+ $("bT").textContent=num(c.T)+" 萬";$("bB").textContent=num(c.B,2)+" 萬";$("bH").textContent=num(c.have)+" 萬";
+ $("stats").innerHTML=[["每月要拿出",num(c.B,2)+" 萬"],["其中本月固定支出",num(c.first,2)+" 萬"],["現有資產到時約",num(c.have)+" 萬"],[sel.h?"最後留下房子約":"最後留下",sel.h?num(c.house)+" 萬":"0"]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
  $("warn").textContent=c.low<-.5?`注意：${c.lowAge} 歲前後資金會不夠，最多缺 ${num(-c.low)} 萬。可以延後買房、降低總價或提高每月金額。`:"";
  draw(v,c);
  $("cmp").innerHTML="";for(const[h,k]of[[0,0],[0,1],[1,0],[1,1]]){const x=sim(v,h,k,sel.on),tr=document.createElement("tr");tr.tabIndex=0;if(h===sel.h&&k===sel.k)tr.className="on";
@@ -140,11 +338,8 @@ function run(){
   tr.onclick=()=>{sel.h=h;sel.k=k;run()};tr.onkeydown=e=>{if(e.key==="Enter")tr.onclick()};$("cmp").append(tr)}
  for(const[k]of RISKS){const d=sim(v,sel.h,sel.k,{...sel.on,[k]:true}).B-sim(v,sel.h,sel.k,{...sel.on,[k]:false}).B;$("d_"+k).textContent=(d>=0?"+":"−")+num(Math.abs(d),2)+" 萬/月"}$("left").textContent="買房的兩種人生，最後另外留下一間約 "+num(sim(v,1,0,sel.on).house)+" 萬（未來金額）的房子，租房沒有。比較時要一起看。"}
 for(const[id,key]of[["sh","h"],["sk","k"]])for(const b of $(id).children)b.onclick=()=>{sel[key]=+b.dataset.v;run()};
-$("reset").onclick=()=>{for(const g in F)for(const[k,,d]of F[g])$(k).value=d;sel={h:0,k:0,on:{}};for(const[k]of RISKS)$("on_"+k).checked=false;run()};
-function setMode(m){document.documentElement.dataset.mode=m;$("theme").textContent=m==="light"?"☾ 深色":"☀ 亮色"}
-let mode;try{mode=localStorage.getItem("mode")}catch(e){}
-setMode(mode==="light"?"light":"dark");
-$("theme").onclick=()=>{const m=document.documentElement.dataset.mode==="light"?"dark":"light";setMode(m);try{localStorage.setItem("mode",m)}catch(e){}};
+$("reset").onclick=()=>{if(!confirm("要清除目前輸入，恢復預設值嗎？"))return;for(const g in F)for(const[k,,d]of F[g])$(k).value=d;sel={h:0,k:0,on:{}};for(const[k]of RISKS)$("on_"+k).checked=false;run()};
 run();
-</script>
+  </script>
+</body>
 </html>
